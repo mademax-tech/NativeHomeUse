@@ -2,7 +2,8 @@
 
 Окна Джарвиса исключены из захвата экрана, поэтому снимок области под окном
 показывает именно то, что лежит позади него."""
-import threading, time
+import ctypes, threading, time
+from ctypes import wintypes
 
 import mss
 import mss.windows
@@ -10,18 +11,75 @@ from PIL import Image, ImageEnhance, ImageFilter, ImageStat
 from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QApplication
+import settings
 
 mss.windows.CAPTUREBLT = 0          # без этого мигает курсор мыши
 FPS = 30
 SCALE = 6                           # размываем уменьшенную копию: быстро и мягко
 frame = None                        # (номер, сильное размытие, слабое, яркость, ширина, высота)
+clean_small = None                  # последний кадр без окон приложения
 used = 0.0
 worker = None
+overlay_handles = ()
+handles_lock = threading.Lock()
+last_overlay_rects = {}
+retired_overlay_rects = []
+
+
+def set_overlay_handles(handles):
+    global overlay_handles
+    with handles_lock:
+        overlay_handles = tuple(handles)
 
 
 def to_qt(image):
     data = image.convert("RGBA").tobytes()                # альфа 255: слой точно непрозрачен
     return QImage(data, image.width, image.height, QImage.Format_RGBA8888).copy()
+
+
+def make_frame(screen, number):
+    global clean_small, last_overlay_rects, retired_overlay_rects
+    raw = screen.grab(screen.monitors[1])
+    image = Image.frombuffer("RGB", raw.size, raw.bgra, "raw", "BGRX", 0, 1)
+    small = ImageEnhance.Color(image.reduce(SCALE)).enhance(1.6)
+    if settings.values.get("capture_allowed", False) and clean_small is not None:
+        monitor = screen.monitors[1]
+        patched = small.copy()
+        user32 = ctypes.windll.user32
+        with handles_lock:
+            handles = overlay_handles
+        current_rects = {}
+        for handle in handles:
+            rect = wintypes.RECT()
+            if not user32.IsWindowVisible(handle) or not user32.GetWindowRect(handle, ctypes.byref(rect)):
+                continue
+            current_rects[handle] = (rect.left, rect.top, rect.right, rect.bottom)
+        now = time.monotonic()
+        for handle, old_rect in last_overlay_rects.items():
+            if current_rects.get(handle) != old_rect:
+                retired_overlay_rects.append((old_rect, now + 0.2))
+        last_overlay_rects = current_rects
+        retired_overlay_rects = [(rect, until) for rect, until in retired_overlay_rects if until > now]
+        rects = list(current_rects.values()) + [rect for rect, _ in retired_overlay_rects]
+        for left_px, top_px, right_px, bottom_px in rects:
+            left = max(0, int((left_px - monitor["left"] - 12) / SCALE))
+            top = max(0, int((top_px - monitor["top"] - 12) / SCALE))
+            right = min(patched.width, int((right_px - monitor["left"] + 12) / SCALE))
+            bottom = min(patched.height, int((bottom_px - monitor["top"] + 12) / SCALE))
+            if right > left and bottom > top:
+                patched.paste(clean_small.crop((left, top, right, bottom)), (left, top))
+        small = patched
+    clean_small = small.copy()
+    return (number, to_qt(small.filter(ImageFilter.GaussianBlur(3))),
+            to_qt(small.filter(ImageFilter.GaussianBlur(1))),
+            ImageStat.Stat(small.convert("L")).mean[0] / 255, raw.width, raw.height)
+
+
+def prime():
+    """Capture one clean background before the HUD becomes visible."""
+    global frame
+    with mss.mss() as screen:
+        frame = make_frame(screen, 1)
 
 
 def capture():
@@ -36,14 +94,8 @@ def capture():
                 time.sleep(0.1)
                 continue
             try:
-                raw = screen.grab(monitor)
-                image = Image.frombuffer("RGB", raw.size, raw.bgra, "raw", "BGRX", 0, 1)
-                small = image.reduce(SCALE)
-                small = ImageEnhance.Color(small).enhance(1.6)
                 number += 1
-                frame = (number, to_qt(small.filter(ImageFilter.GaussianBlur(3))),
-                         to_qt(small.filter(ImageFilter.GaussianBlur(1))),
-                         ImageStat.Stat(small.convert("L")).mean[0] / 255, raw.width, raw.height)
+                frame = make_frame(screen, number)
             except Exception as error:      # например, заблокированный экран
                 print(f"[СТЕКЛО] {error}")
                 time.sleep(2)

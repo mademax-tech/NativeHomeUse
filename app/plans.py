@@ -11,6 +11,7 @@ import home
 import icons
 import store
 import theme
+import i18n
 
 PATH = Path(__file__).with_name("plans.json")
 data = {"scenes": {}, "schedule": []}
@@ -109,7 +110,8 @@ def tick():
 
 
 def push(text, action, name="", icon="", tip=""):
-    button = QPushButton(text)
+    button = QPushButton()
+    i18n.set_text(button, text)
     button.setObjectName(name)
     button.setCursor(Qt.PointingHandCursor)
     button.setToolTip(tip)
@@ -120,7 +122,8 @@ def push(text, action, name="", icon="", tip=""):
 
 
 def label(text, name=""):
-    item = QLabel(text)
+    item = QLabel()
+    i18n.set_text(item, text)
     item.setTextFormat(Qt.PlainText)
     item.setObjectName(name)
     return item
@@ -286,7 +289,7 @@ class House(QStackedWidget):
             self.empty(self.plan_list, "Здесь появятся напоминания и запуски по времени.")
 
     def say(self, text):
-        self.note.setText(text)
+        i18n.set_text(self.note, text)
         self.note.setVisible(bool(text))
 
     def go(self, index):
@@ -383,7 +386,7 @@ class House(QStackedWidget):
         if result.startswith("Запланировано"):
             self.go(2)
         else:
-            self.text.setPlaceholderText(result)
+            i18n.set_hint(self.text, result)
 
     def showEvent(self, event):
         super().showEvent(event)

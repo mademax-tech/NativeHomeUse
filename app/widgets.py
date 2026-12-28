@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QGridLayout, QLabel, QProgressBar, QPushButton,
                                QSizePolicy, QWidget)
 import theme
+import i18n
 
 
 class Chart(QWidget):
@@ -46,7 +47,8 @@ class Chart(QWidget):
 
 
 def label(value, name=""):
-    item = QLabel(str(value)[:600])
+    item = QLabel()
+    i18n.set_text(item, str(value)[:600])
     item.setTextFormat(Qt.PlainText)
     item.setWordWrap(True)
     item.setObjectName(name)
@@ -68,7 +70,8 @@ def make(block, send):
         values = [float(v) for v in block["values"][:12]]
         return Chart(block.get("labels", []), values, block.get("style") == "line")
     if kind == "button":
-        item = QPushButton(str(block["label"])[:40])
+        item = QPushButton()
+        i18n.set_text(item, str(block["label"])[:40])
         item.setObjectName("chip")
         item.setToolTip(str(block["command"]))       # видно, что именно будет отправлено
         item.clicked.connect(lambda _=False: send(str(block["command"])[:200]))

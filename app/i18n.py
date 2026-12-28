@@ -73,6 +73,7 @@ TABLE = """
 Акцент|Акцент|Accent
 Анимации (после перезапуска)|Анімації (після перезапуску)|Animations (after restart)
 Показывать HUD на скриншотах|Показувати HUD на знімках екрана|Show HUD in screenshots
+Экспериментальная функция|Експериментальна функція|Experimental feature
 Ключ Gemini|Ключ Gemini|Gemini key
 оставьте пустым, чтобы не менять|залиште порожнім, щоб не змінювати|leave empty to keep
 Ваше имя|Ваше ім'я|Your name
@@ -137,6 +138,23 @@ def tr(text):
         if text.startswith(start):
             return variants[column] + text[len(start):]
     return text
+
+
+def set_text(widget, text):
+    """Translate changing UI text before Qt paints it, avoiding language flashes."""
+    original = str(text)
+    translated_text = tr(original)
+    widget.setProperty("ru_text", original)
+    widget.setProperty("shown_text", translated_text)
+    widget.setText(translated_text)
+
+
+def set_hint(widget, text):
+    original = str(text)
+    translated_text = tr(original)
+    widget.setProperty("ru_hint", original)
+    widget.setProperty("shown_hint", translated_text)
+    widget.setPlaceholderText(translated_text)
 
 
 def swap(widget, key, current, apply):

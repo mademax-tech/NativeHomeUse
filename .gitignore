@@ -28,3 +28,5 @@ jarvis_config.json
 *.log
 logs/
 screenshots/
+!assets/screenshots/
+!assets/screenshots/**

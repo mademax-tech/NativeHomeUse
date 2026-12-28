@@ -12,6 +12,7 @@ import keys
 import icons
 import store
 import theme
+import i18n
 
 PATH = Path(__file__).with_name("home.json")
 ICONS = {"light": "💡", "switch": "🔌", "fan": "🌀", "cover": "🪟", "climate": "🌡",
@@ -188,7 +189,8 @@ def install(jarvis, emit):
 
 
 def button(text, action, name="", picture=""):
-    item = QPushButton(text)
+    item = QPushButton()
+    i18n.set_text(item, text)
     if picture:
         item.setIcon(icons.icon(picture, "#111111" if name == "main" else "#8a8d99"))
     item.setObjectName(name)
@@ -198,7 +200,8 @@ def button(text, action, name="", picture=""):
 
 
 def text(value, name=""):
-    item = QLabel(value)
+    item = QLabel()
+    i18n.set_text(item, value)
     item.setObjectName(name)
     return item
 
@@ -317,7 +320,7 @@ class Dashboard(QStackedWidget):
             k: v["state"] for k, v in self.states.items()}
         self.states = states
         if self.note.text() != error:
-            self.note.setText(error)
+            i18n.set_text(self.note, error)
             changed = True
         if changed:
             self.draw()
@@ -369,7 +372,7 @@ class Dashboard(QStackedWidget):
         try:
             self.states = {s["entity_id"]: s for s in api("states")}
         except Exception as error:
-            self.note.setText(f"Сначала настройте подключение: {error}")
+            i18n.set_text(self.note, f"Сначала настройте подключение: {error}")
             self.draw()
             return
         used = {d["id"] for d in data["devices"]}
@@ -402,14 +405,14 @@ class Dashboard(QStackedWidget):
             self.available = catalog(device["id"], self.states)
         except Exception as error:
             print(f"[HA] {type(error).__name__}: {error}")
-            self.note.setText(f"Не получил команды устройства: {error}")
+            i18n.set_text(self.note, f"Не получил команды устройства: {error}")
             self.draw()
             self.setCurrentIndex(0)
             return
         self.device = device
         self.name.setText(device["name"])
         self.room.setText(device["room"])
-        self.result.setText("")
+        i18n.set_text(self.result, "")
         self.commands.clear()
         chosen = device.get("commands")
         for command, info in self.available.items():
@@ -424,13 +427,13 @@ class Dashboard(QStackedWidget):
     def test(self, item):
         command = item.data(Qt.UserRole)
         if self.available[command]["fields"] and not command.endswith(("turn_on", "turn_off")):
-            self.result.setText("Этой команде нужно значение, проверьте её голосом.")
+            i18n.set_text(self.result, "Этой команде нужно значение, проверьте её голосом.")
             return
         try:
             run(self.device, command)
-            self.result.setText("✔ Команда отправлена")
+            i18n.set_text(self.result, "✔ Команда отправлена")
         except Exception as error:
-            self.result.setText(f"✖ {error}")
+            i18n.set_text(self.result, f"✖ {error}")
 
     def apply_device(self):
         items = [self.commands.item(i) for i in range(self.commands.count())]
@@ -441,7 +444,7 @@ class Dashboard(QStackedWidget):
         if self.device not in data["devices"]:
             data["devices"].append(self.device)
         save()
-        self.note.setText("")
+        i18n.set_text(self.note, "")
         self.draw()
         self.setCurrentIndex(0)
 
@@ -470,11 +473,11 @@ class Dashboard(QStackedWidget):
             print(f"[HA] {type(error).__name__}: {error}")
             hint = ("токен не принят, создайте новый" if "401" in str(error)
                     else f"{type(error).__name__}: {error}")
-            self.status.setText(f"✖ {hint}")
+            i18n.set_text(self.status, f"✖ {hint}")
             return
         self.token.clear()
-        self.status.setText("")
+        i18n.set_text(self.status, "")
         self.setCurrentIndex(0)
-        self.note.setText("✔ Подключено")
+        i18n.set_text(self.note, "✔ Подключено")
         self.draw()
         self.refresh(True)

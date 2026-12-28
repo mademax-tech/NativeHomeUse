@@ -46,6 +46,8 @@ QLabel#sub, QLabel#section {{ color: {c['dim']}; font-size: 12px; }}
 QLabel#section {{ font-weight: 700; padding-top: 10px; }}
 QLabel#big {{ font-size: 42px; font-weight: 300; }}
 QLabel#mono {{ font-family: Consolas; color: {a}; }}
+QLabel#demo {{ color: {a}; background: {soft}; border-radius: 7px; padding: 2px 7px;
+  font-size: 10px; font-weight: 700; }}
 QTextBrowser, QScrollArea, QListWidget {{ border: none; outline: none; }}
 QFrame#card {{ background: {soft}; border-radius: 16px; border: 1px solid transparent; }}
 QFrame#card:hover {{ background: {hover}; border-color: {a}; }}

@@ -56,11 +56,16 @@ def apply_capture_visibility(allowed):
     """Allow or exclude all app windows from Windows screen capture."""
     ui["capture_allowed"] = bool(allowed)
     affinity = 0 if allowed else 0x11  # WDA_NONE / WDA_EXCLUDEFROMCAPTURE
+    handles = []
     for window in QApplication.topLevelWidgets():
         try:
-            ctypes.windll.user32.SetWindowDisplayAffinity(int(window.winId()), affinity)
+            handle = int(window.winId())
+            ctypes.windll.user32.SetWindowDisplayAffinity(handle, affinity)
+            if allowed:
+                handles.append(handle)
         except Exception:
             pass
+    glass.set_overlay_handles(handles)
 
 
 # ===================== связь с ядром =====================
@@ -293,7 +298,8 @@ class Panel(QWidget):
         self.box.setContentsMargins(24, 20, 24, 22)
         self.box.setSpacing(10)
         head = QHBoxLayout()
-        self.title = QLabel(title)
+        self.title = QLabel()
+        i18n.set_text(self.title, title)
         self.title.setObjectName("title")
         head.addWidget(self.title, 1)
         self.head = head
@@ -302,13 +308,15 @@ class Panel(QWidget):
         self.box.addLayout(head)
 
     def button(self, text, action):
-        b = QPushButton(text)
+        b = QPushButton()
+        i18n.set_text(b, text)
         b.clicked.connect(lambda: action())
         self.head.addWidget(b)
         return b
 
     def label(self, text="", name=""):
-        item = QLabel(text)
+        item = QLabel()
+        i18n.set_text(item, text)
         item.setTextFormat(Qt.PlainText)
         item.setWordWrap(True)
         item.setObjectName(name)
@@ -578,6 +586,7 @@ class HUD(QWidget):
         self.frame.start()
         self.slow = QTimer(self, timeout=self.refresh, interval=500)
         self.slow.start()
+        i18n.translate()              # translate the initial UI before the first paint
 
     def open_home(self):
         self.show()
@@ -723,7 +732,7 @@ class HUD(QWidget):
 
     def toggle_mute(self):
         muted.clear() if muted.is_set() else muted.set()
-        self.status.setText("Микрофон выключен" if muted.is_set() else "Микрофон включён")
+        i18n.set_text(self.status, "Микрофон выключен" if muted.is_set() else "Микрофон включён")
 
     def set_capture_visibility(self, allowed):
         ui["capture_allowed"] = bool(allowed)
@@ -789,7 +798,7 @@ class HUD(QWidget):
             self.reactor.state = data
             names = {"idle": "Скажите «" + jarvis.WAKEWORD_NAME.replace("_", " ").title() + "»", "listen": "Слушаю…",
                      "think": "Думаю…", "speak": "Отвечаю"}
-            self.status.setText(names[data])
+            i18n.set_text(self.status, names[data])
         elif kind == "say":
             who, text = data
             if self.open_turn and self.log and self.log[-1][0] == who:
@@ -905,8 +914,8 @@ class HUD(QWidget):
 
         if "system" in self.cards:
             cpu, ram = psutil.cpu_percent(), psutil.virtual_memory().percent
-            self.cards["system"].value.setText(
-                f"CPU {bar(cpu)} {cpu:.0f}%\nRAM {bar(ram)} {ram:.0f}%")
+            i18n.set_text(self.cards["system"].value,
+                          f"CPU {bar(cpu)} {cpu:.0f}%\nRAM {bar(ram)} {ram:.0f}%")
         with jarvis.timers_lock:
             timers = dict(jarvis.timers)
         for ident, (_, end, text) in timers.items():
@@ -922,8 +931,8 @@ class HUD(QWidget):
                 panel.line = panel.label("", "mono")
             panel = self.cards[key]
             left = max(0, int(end - time.time()))
-            panel.value.setText(f"{left // 3600:02}:{left % 3600 // 60:02}:{left % 60:02}")
-            panel.line.setText(bar(100 * left / panel.total))
+            i18n.set_text(panel.value, f"{left // 3600:02}:{left % 3600 // 60:02}:{left % 60:02}")
+            i18n.set_text(panel.line, bar(100 * left / panel.total))
         for key in [k for k in self.cards if k.startswith("timer")]:
             if int(key[5:]) not in timers:
                 self.cards.pop(key).deleteLater()
@@ -971,10 +980,12 @@ if __name__ == "__main__":
     app.installEventFilter(guard)
     settings.install(jarvis)
     theme.apply()
+    if theme.is_glass():
+        glass.prime()
     hud = HUD()
-    hud.show()
     ghost = hands.Ghost(hud)
     hud.set_capture_visibility(settings.values.get("capture_allowed", False))
+    hud.show()
     bus.event.connect(ghost.on_event)
     threading.Thread(target=hotkey, daemon=True).start()
     threading.Thread(target=core, daemon=True).start()

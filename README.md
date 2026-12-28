@@ -4,6 +4,16 @@ Native Home Use is a Windows voice assistant and always-on-top home HUD. It comb
 
 The application and interface are named **Native Home Use**. The default wake phrase is still **“Hey Jarvis”** because it is provided by a separate openWakeWord model. You can change it in Settings; the new model is loaded after restart.
 
+## Screenshots
+
+| Compact HUD | Chat and assistant action |
+| --- | --- |
+| ![Compact HUD](assets/screenshots/compact-hud.png) | ![Chat demo](assets/screenshots/chat-demo.jpg) |
+
+| Home controls | Settings and Glass theme |
+| --- | --- |
+| ![Home devices tab](assets/screenshots/home-devices.jpg) | ![Settings with Glass theme](assets/screenshots/settings-glass.jpg) |
+
 ## Features
 
 ### Voice, chat, and Gemini
@@ -59,7 +69,7 @@ Configure Home Assistant from the Home tab. HTTPS is required for non-local addr
 | Manage devices, scenes, and schedules | Home tab |
 | Configure model, audio, appearance, and behavior | Settings button |
 
-The HUD is excluded from Windows screen capture by default. In Settings, toggle “Show HUD in screenshots” to make it visible to Win+Shift+S and other captures. The preference is saved and restored on startup.
+The HUD is excluded from Windows screen capture by default. In Settings, toggle “Show HUD in screenshots” to make it visible to Win+Shift+S and other captures. The preference is saved and restored on startup. This is an experimental feature: when enabled with the Glass theme, the backdrop may freeze or retain a refraction-like outline after the HUD moves. The normal capture-excluded mode does not show this issue.
 
 ## Technology and requirements
 
@@ -187,6 +197,7 @@ Tools are registered in `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/hom
 ## Current limitations
 
 - There is no automated test suite, packaging manifest, or dependency lock file yet.
+- Experimental “Show HUD in screenshots” can cause a stale or frozen Glass backdrop while Windows screen capture is allowed. Disable the setting to restore the normal live glass behavior.
 - The Home Assistant catalog must be configured for each installation.
 - The default wake phrase is “Hey Jarvis”; support for other phrases depends on the available openWakeWord model.
 - Gemini model availability and API quotas depend on the user's Google account.

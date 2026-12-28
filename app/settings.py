@@ -95,9 +95,9 @@ class Pane(QWidget):
         def slider(low, high, value, show):
             item, label = QSlider(Qt.Horizontal), QLabel()
             item.setRange(low, high)
-            item.valueChanged.connect(lambda v: label.setText(show(v)))
+            item.valueChanged.connect(lambda v: i18n.set_text(label, show(v)))
             item.setValue(value)
-            label.setText(show(item.value()))
+            i18n.set_text(label, show(item.value()))
             form.addRow(label, item)
             return item
 
@@ -146,7 +146,16 @@ class Pane(QWidget):
         capture = QCheckBox("Показывать HUD на скриншотах")
         capture.setChecked(values["capture_allowed"])
         capture.toggled.connect(lambda v: self.set_capture(v, preview))
-        form.addRow(capture)
+        capture_row = QWidget()
+        capture_layout = QHBoxLayout(capture_row)
+        capture_layout.setContentsMargins(0, 0, 0, 0)
+        capture_layout.addWidget(capture)
+        demo = QLabel("DEMO")
+        demo.setObjectName("demo")
+        demo.setToolTip("Экспериментальная функция")
+        capture_layout.addWidget(demo)
+        capture_layout.addStretch()
+        form.addRow(capture_row)
         section("АССИСТЕНТ")
         self.name, self.city = QLineEdit(values["name"]), QLineEdit(values["city"])
         self.voice = combo(VOICES, values["voice"])
@@ -209,7 +218,7 @@ class Pane(QWidget):
         try:
             save()
         except OSError as error:
-            self.note.setText(f"Не сохранилось: {error}")
+            i18n.set_text(self.note, f"Не сохранилось: {error}")
             return
         key = self.key.text().strip()
         if key:
@@ -220,4 +229,4 @@ class Pane(QWidget):
             self.key.clear()
         apply(self.jarvis)
         place(self.window_)
-        self.note.setText("Сохранено и останется после перезапуска.")
+        i18n.set_text(self.note, "Сохранено и останется после перезапуска.")
