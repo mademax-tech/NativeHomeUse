@@ -12,6 +12,7 @@ import asyncio
 import ctypes
 import json
 import os
+import shutil
 import subprocess
 import threading
 import time
@@ -22,6 +23,7 @@ import winsound
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+from paths import DATA_DIR, user_file
 from urllib.parse import urlparse
 
 import comtypes
@@ -72,8 +74,7 @@ FORMAT = pyaudio.paInt16
 WAKE_CHUNK = 1280
 AUDIO_CHUNK = 960             # кратно 480, иначе детектор речи падает
 
-DATA_DIR = Path.home() / "Jarvis"
-NOTES_FILE = DATA_DIR / "notes.json"
+NOTES_FILE = user_file("notes.json", Path.home() / "Jarvis" / "notes.json")
 SCREENSHOT_DIR = DATA_DIR / "screenshots"
 
 SYSTEM_PROMPT = """
@@ -833,6 +834,7 @@ class Dialog:
         self.model_busy = False       # модель формирует ответ
         self.awaiting_reply = False   # пользователь сказал, ответа ещё нет
         self.tool_running = False
+        self.weather_card_requested = False
         self.end_at = None
 
     def touch(self):
@@ -870,9 +872,14 @@ class Dialog:
         try:
             for call in calls:
                 print(f"\n[JARVIS TOOL] {call.name} {call.args}")
-                result = await loop.run_in_executor(
-                    self.tool_pool, execute_tool, call.name, call.args
-                )
+                if call.name == "get_weather":
+                    self.weather_card_requested = True
+                if call.name == "show_widget" and self.weather_card_requested:
+                    result = "Карточка погоды уже показана; второй виджет не нужен."
+                else:
+                    result = await loop.run_in_executor(
+                        self.tool_pool, execute_tool, call.name, call.args
+                    )
                 print(f"[JARVIS TOOL] Result: {result}")
 
                 responses.append(types.FunctionResponse(
@@ -914,6 +921,7 @@ class Dialog:
                 if content.input_transcription and content.input_transcription.text:
                     if not user_text:
                         state.user_turn += 1
+                        self.weather_card_requested = False
                     user_text += content.input_transcription.text
                     self.awaiting_reply = True
                     self.touch()
@@ -1048,10 +1056,21 @@ def main():
 
     try:
         print("[JARVIS] Загружаю модели...")
-        openwakeword.utils.download_models([WAKEWORD_NAME])
-
-        model = Model(wakeword_models=[WAKEWORD_NAME], inference_framework="onnx")
-        vad = VAD()
+        model_dir = DATA_DIR / "wakeword"
+        openwakeword.utils.download_models([WAKEWORD_NAME], target_directory=str(model_dir))
+        download_name = openwakeword.MODELS[WAKEWORD_NAME]["download_url"].rsplit("/", 1)[-1]
+        downloaded_model = model_dir / download_name.replace(".tflite", ".onnx")
+        # openWakeWord uses the model filename as its output key. Keep the
+        # configured wake-word name by loading it through an unversioned alias.
+        wakeword_file = model_dir / f"{WAKEWORD_NAME}.onnx"
+        shutil.copyfile(downloaded_model, wakeword_file)
+        model = Model(
+            wakeword_models=[str(wakeword_file)], inference_framework="onnx",
+            melspec_model_path=str(model_dir / "melspectrogram.onnx"),
+            embedding_model_path=str(model_dir / "embedding_model.onnx"),
+        )
+        vad_file = openwakeword.VAD_MODELS["silero_vad"]["download_url"].rsplit("/", 1)[-1]
+        vad = VAD(model_path=str(model_dir / vad_file))
         print("[JARVIS] Готов!")
 
         while not state.exit_requested:

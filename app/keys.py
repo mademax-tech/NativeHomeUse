@@ -3,8 +3,9 @@ import base64, json, os, sys
 from pathlib import Path
 
 import win32crypt
+from paths import user_file
 
-PATH = Path(__file__).with_name("keys.json")
+PATH = user_file("keys.json", Path(__file__).with_name("keys.json"))
 
 
 def _all():
@@ -35,7 +36,8 @@ def ensure():
     if not key:
         from PySide6.QtWidgets import QApplication, QInputDialog, QLineEdit
         app = QApplication.instance() or QApplication(sys.argv)
-        key, ok = QInputDialog.getText(None, "Native Home Use", "Вставьте ключ Gemini API:",
+        key, ok = QInputDialog.getText(None, "Welcome to Native Home Use",
+                                       "Enter your Gemini API key to continue:",
                                        QLineEdit.Password)
         key = key.strip()
         if not (ok and key):

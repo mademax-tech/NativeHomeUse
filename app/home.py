@@ -12,9 +12,10 @@ import keys
 import icons
 import store
 import theme
+from paths import user_file
 import i18n
 
-PATH = Path(__file__).with_name("home.json")
+PATH = user_file("home.json", Path(__file__).with_name("home.json"))
 ICONS = {"light": "💡", "switch": "🔌", "fan": "🌀", "cover": "🪟", "climate": "🌡",
          "media_player": "📺", "scene": "🎬", "script": "🎬", "input_boolean": "🔘",
          "vacuum": "🤖"}                        # замки и сигнализацию не трогаем

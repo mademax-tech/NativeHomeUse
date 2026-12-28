@@ -107,6 +107,18 @@ python app/main.py
 
 On first launch, openWakeWord may download the selected wake phrase model. Gemini Live and online features require internet access. Access to a specific Gemini model depends on the user's Google account and API quota.
 
+### Build a Windows app and installer
+
+On a Windows build machine with Python 3.11 or newer, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-windows.ps1
+```
+
+This creates the portable app folder at `dist/NativeHomeUse/`. To create a standard Windows installer, install [Inno Setup](https://jrsoftware.org/isinfo.php), open `installer/NativeHomeUse.iss`, and compile it. The installer creates Start Menu shortcuts and can add a desktop shortcut. The app also has a “Launch with Windows” option in Settings; it uses the current Windows account and does not require administrator access.
+
+Settings and encrypted API keys are stored in `%APPDATA%\NativeHomeUse`, so they remain writable after installation and survive app updates. Existing config files next to the source modules are copied to this folder on first launch.
+
 ## Runtime architecture
 
 `app/main.py` creates the Qt application and HUD, loads settings, registers tools, and starts the assistant loop and global-hotkey listener in background threads. Audio flows through PyAudio and openWakeWord/VAD; the active session connects to Gemini Live through `google-genai`. Tool calls run through an executor, and UI updates travel over a Qt signal bus. `app/safety.py` adds confirmation checks for selected destructive actions and a tool wait limit. `app/system.py` applies the selected audio devices and language.
@@ -115,17 +127,17 @@ The Home tab combines `home.Dashboard` in `app/home.py` for the device catalog a
 
 ## Settings
 
-Most user preferences are stored in `app/settings.json`:
+Most user preferences are stored in `%APPDATA%\NativeHomeUse\settings.json`:
 
 - Assistant: `voice`, `model`, `wake`, `threshold`, `silence`, `search`, and `barge`.
 - Personalization: `name`, `city`, and `extra`.
 - Audio and language: `mic`, `speaker`, and `lang`.
 - Appearance: `theme`, `accent`, `opacity`, `chat_height`, `animations`, and `position`; `pos` stores the manually dragged screen position.
-- Behavior: `errors` controls error display; `chat` is retained as a UI preference.
+- Behavior: `errors` controls error display, `autostart` controls Windows startup, and `chat` is retained as a UI preference.
 
 The wake threshold is stored as a fraction from 0.20 to 0.90; silence is measured in seconds. Changing the wake phrase requires a restart. The model field is editable, so an unsupported model name can cause a connection error.
 
-`app/home.json` stores the Home Assistant URL and device catalog. `app/keys.json` stores protected credentials. `app/plans.json` stores the `scenes` mapping, `schedule` list, and scene icons. Notes and screenshots are stored separately in the user's data directory.
+`%APPDATA%\NativeHomeUse\home.json` stores the Home Assistant URL and device catalog. `keys.json` stores protected credentials. `plans.json` stores the `scenes` mapping, `schedule` list, and scene icons. Notes and screenshots are stored in `%APPDATA%\NativeHomeUse` and its `screenshots` subfolder.
 
 ## Repository layout
 
@@ -196,7 +208,7 @@ Tools are registered in `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/hom
 
 ## Current limitations
 
-- There is no automated test suite, packaging manifest, or dependency lock file yet.
+- There is no automated test suite or dependency lock file yet. Windows packaging requires a build machine with Python and Inno Setup.
 - Experimental “Show HUD in screenshots” can cause a stale or frozen Glass backdrop while Windows screen capture is allowed. Disable the setting to restore the normal live glass behavior.
 - The Home Assistant catalog must be configured for each installation.
 - The default wake phrase is “Hey Jarvis”; support for other phrases depends on the available openWakeWord model.
@@ -206,12 +218,12 @@ Tools are registered in `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/hom
 
 `requirements.txt` includes dependencies for the documented features, including the optional DuckDuckGo and YouTube integrations. Install everything with `python -m pip install -r requirements.txt`.
 
-The repository includes safe templates:
+English is the default interface and response language for a fresh install. The repository includes safe templates:
 
 - `examples/settings.example.json` — example user preferences;
 - `examples/home.example.json` — empty Home Assistant catalog without a private network address;
 - `examples/plans.example.json` — empty scenes and schedule.
 
-To use a template, copy it into `app/` without the `.example` suffix (`app/settings.json`, `app/home.json`, or `app/plans.json`) and customize it. The app can also run without these files and creates them when settings are saved. There is no `keys.json` template: enter the Gemini key in the app or set `GEMINI_API_KEY`; enter the Home Assistant token in the UI. Do not commit secrets.
+To use a template, copy it into `%APPDATA%\NativeHomeUse` without the `.example` suffix (`settings.json`, `home.json`, or `plans.json`) and customize it. The app can also run without these files and creates them when needed. There is no `keys.json` template: enter the Gemini key in the app or set `GEMINI_API_KEY`; enter the Home Assistant token in the UI. Do not commit secrets.
 
 The root `.gitignore` excludes local settings, keys, virtual environments, caches, logs, and screenshots. Before committing, check `git status` to make sure no tokens, private IP addresses, or personal settings are included.

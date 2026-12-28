@@ -4,13 +4,14 @@ from pathlib import Path
 
 import keys
 import store
+from paths import user_file
 from google import genai
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout, QLabel,
                                QHBoxLayout, QLineEdit, QPlainTextEdit, QPushButton, QSlider, QWidget)
 
-PATH = Path(__file__).with_name("settings.json")
+PATH = user_file("settings.json", Path(__file__).with_name("settings.json"))
 VOICES = ["Puck", "Charon", "Kore", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"]
 WAKEWORDS = ["hey_jarvis", "alexa", "hey_mycroft", "hey_rhasspy"]
 POSITIONS = ["по центру", "слева", "справа"]
@@ -23,8 +24,8 @@ def load(jarvis):
                   search=jarvis.USE_GOOGLE_SEARCH, barge=jarvis.ALLOW_BARGE_IN,
                   name="", city="Киев", extra="", position=POSITIONS[0], chat=True,
                   theme="Тёмная", accent="Небо", opacity=96, chat_height=340, animations=True,
-                  capture_allowed=False, lang="Русский", errors=True,
-                  mic="По умолчанию", speaker="По умолчанию")
+                  capture_allowed=False, lang="English", errors=True,
+                  mic="По умолчанию", speaker="По умолчанию", autostart=False)
     values.update(store.read_json(PATH))
 
 
@@ -157,6 +158,10 @@ class Pane(QWidget):
         capture_layout.addStretch()
         form.addRow(capture_row)
         section("АССИСТЕНТ")
+        self.autostart = QCheckBox("Запускать вместе с Windows")
+        self.autostart.setChecked(values["autostart"])
+        self.autostart.toggled.connect(self.set_autostart)
+        form.addRow(self.autostart)
         self.name, self.city = QLineEdit(values["name"]), QLineEdit(values["city"])
         self.voice = combo(VOICES, values["voice"])
         self.model = combo(["gemini-3.8-live", "gemini-3.1-flash-live-preview"],
@@ -204,6 +209,33 @@ class Pane(QWidget):
         self.window_.set_capture_visibility(allowed)
         preview("capture_allowed", allowed)
 
+    def set_autostart(self, enabled):
+        import sys
+        import winreg
+
+        key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
+        if getattr(sys, "frozen", False):
+            command = f'"{sys.executable}"'
+        else:
+            command = f'"{sys.executable}" "{Path(__file__).with_name("main.py")}"'
+        try:
+            with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, key_path, 0,
+                                    winreg.KEY_SET_VALUE) as key:
+                if enabled:
+                    winreg.SetValueEx(key, "NativeHomeUse", 0, winreg.REG_SZ, command)
+                else:
+                    try:
+                        winreg.DeleteValue(key, "NativeHomeUse")
+                    except FileNotFoundError:
+                        pass
+            values["autostart"] = bool(enabled)
+            save()
+        except OSError as error:
+            self.autostart.blockSignals(True)
+            self.autostart.setChecked(not enabled)
+            self.autostart.blockSignals(False)
+            i18n.set_text(self.note, f"Не удалось изменить автозапуск: {error}")
+
     def commit(self):
         if i18n.original(self.position) != values["position"]:
             values.pop("pos", None)
@@ -211,6 +243,7 @@ class Pane(QWidget):
             name=self.name.text().strip(), city=self.city.text().strip(),
             voice=self.voice.currentText(), model=self.model.currentText().strip(),
             errors=self.errors.isChecked(), mic=i18n.original(self.mic), speaker=i18n.original(self.speaker),
+            autostart=self.autostart.isChecked(),
             lang=self.lang.currentText(), wake=self.wake.currentText(), position=i18n.original(self.position),
             threshold=self.threshold.value() / 100, silence=float(self.silence.value()),
             search=self.search.isChecked(), barge=self.barge.isChecked(),

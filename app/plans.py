@@ -10,10 +10,11 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel
 import home
 import icons
 import store
+from paths import user_file
 import theme
 import i18n
 
-PATH = Path(__file__).with_name("plans.json")
+PATH = user_file("plans.json", Path(__file__).with_name("plans.json"))
 data = {"scenes": {}, "schedule": []}
 data.update(store.read_json(PATH))
 notify = print

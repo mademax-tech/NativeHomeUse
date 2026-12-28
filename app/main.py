@@ -7,11 +7,14 @@ Ctrl+Alt+J - показать / скрыть.
 import asyncio, ctypes, html, math, queue, sys, threading, time, winsound
 from ctypes import wintypes
 from types import SimpleNamespace
+from pathlib import Path
 from datetime import datetime
 
-if sys.stdout is None:          # exe без консоли: пишем всё в jarvis.log рядом с ним
+if sys.stdout is None:          # exe без консоли: логи лежат в пользовательских данных
     import os
-    sys.stdout = sys.stderr = open(os.path.join(os.path.dirname(sys.executable), "jarvis.log"),
+    log_dir = Path(os.getenv("APPDATA", Path.home() / "AppData" / "Roaming")) / "NativeHomeUse"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    sys.stdout = sys.stderr = open(log_dir / "jarvis.log",
                                    "a", encoding="utf-8", buffering=1)
 
 import numpy as np
@@ -32,7 +35,7 @@ import plans
 import system
 import i18n
 from PySide6.QtCore import Qt, QObject, Signal, QTimer, QRect, QRectF, QPointF, QVariantAnimation, QEasingCurve
-from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient, QShortcut, QKeySequence
+from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient, QShortcut, QKeySequence, QIcon
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
                                QLabel, QLineEdit, QPushButton, QTextBrowser, QBoxLayout, QStackedWidget,
                                QSizePolicy, QGraphicsOpacityEffect,
@@ -127,6 +130,7 @@ class UIDialog(jarvis.Dialog):
                 if not inbox.empty():
                     text = inbox.get()
                     jarvis.state.user_turn += 1
+                    self.weather_card_requested = False
                     self.awaiting_reply = True
                     await self.session.send_realtime_input(text=text)
                     self.touch()
@@ -534,9 +538,12 @@ class HUD(QWidget):
         self.chips = QWidget()
         row = QHBoxLayout(self.chips)
         row.setContentsMargins(0, 0, 0, 0)
-        for label, command in (("Что умеешь?", "Коротко расскажи, что ты умеешь"),
-                               ("Погода", "Покажи погоду"), ("Таймер 5 мин", "Поставь таймер на 5 минут"),
-                               ("Система", "Покажи монитор системы")):
+        for label, command in (("Что умеешь?", ("Коротко расскажи, что ты умеешь",
+                                                 "Briefly tell me what you can do")),
+                               ("Погода", ("Покажи погоду", "Show me the weather")),
+                               ("Таймер 5 мин", ("Поставь таймер на 5 минут",
+                                                  "Set a timer for 5 minutes")),
+                               ("Система", ("Покажи монитор системы", "Show the system monitor"))):
             chip = QPushButton(label)
             chip.setObjectName("chip")
             chip.setCursor(Qt.PointingHandCursor)
@@ -744,9 +751,13 @@ class HUD(QWidget):
         elif command == "stop":
             stop.set()
         else:
-            self.input.setText(command)
-            if command == "Покажи погоду":
-                self.input.setText(f"Покажи погоду в городе {settings.values['city']}")
+            language = settings.values.get("lang", "Русский")
+            text = command[1] if language == "English" else command[0]
+            if command[0] == "Покажи погоду":
+                city = settings.values["city"]
+                text = (f"What's the weather in {city}?" if language == "English"
+                        else f"Покажи погоду в городе {city}")
+            self.input.setText(text)
             self.send()
 
     def send(self):
@@ -812,6 +823,13 @@ class HUD(QWidget):
             self.open_turn = False
         elif kind == "weather":
             city, big, info = data
+            # Weather already has a dedicated HUD card; remove any generic
+            # widget the model may have emitted earlier in the same answer.
+            for key, old in tuple(self.cards.items()):
+                if key.startswith("w:"):
+                    old.hide()
+                    old.deleteLater()
+                    self.cards.pop(key, None)
             panel = self.card("weather", "ПОГОДА · " + city)
             panel.label(big, "big")
             panel.label(info)
@@ -842,6 +860,13 @@ class HUD(QWidget):
             self.open_home()
         elif kind == "widget":
             title, blocks = data
+            # Gemini can emit more than one widget call for a single request.
+            # Keep the HUD to one visible assistant widget at a time.
+            for key, panel in tuple(self.cards.items()):
+                if key.startswith("w:"):
+                    panel.hide()
+                    panel.deleteLater()
+                    self.cards.pop(key, None)
             widgets.build(self.card("w:" + title, title), blocks, self.widget_command)
         elif kind == "alert":
             title, text = data
@@ -975,6 +1000,10 @@ def core():
 
 if __name__ == "__main__":
     app = QApplication.instance() or QApplication(sys.argv)
+    resource_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+    icon_path = resource_root / "assets" / "nativehomeuse.ico"
+    if icon_path.is_file():
+        app.setWindowIcon(QIcon(str(icon_path)))
     app.setQuitOnLastWindowClosed(False)
     guard = i18n.NoWheel()
     app.installEventFilter(guard)

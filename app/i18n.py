@@ -73,6 +73,7 @@ TABLE = """
 Акцент|Акцент|Accent
 Анимации (после перезапуска)|Анімації (після перезапуску)|Animations (after restart)
 Показывать HUD на скриншотах|Показувати HUD на знімках екрана|Show HUD in screenshots
+Запускать вместе с Windows|Запускати разом із Windows|Launch with Windows
 Экспериментальная функция|Експериментальна функція|Experimental feature
 Ключ Gemini|Ключ Gemini|Gemini key
 оставьте пустым, чтобы не менять|залиште порожнім, щоб не змінювати|leave empty to keep
