@@ -1,202 +1,203 @@
 # Native Home Use
 
-Native Home Use — голосовой ассистент для Windows и домашний HUD поверх окон. Он объединяет голосовые диалоги Gemini Live, управление Windows, интеграцию с Home Assistant, сценарии и расписания, а также визуальный интерфейс с чатом, карточками и виджетами.
+Native Home Use is a Windows voice assistant and always-on-top home HUD. It combines Gemini Live conversations, Windows control, Home Assistant integration, scenes and schedules, and a visual interface with chat, cards, and widgets.
 
-Название приложения и интерфейса — **Native Home Use**. Фраза активации по умолчанию пока **«Hey Jarvis»**: это отдельная модель openWakeWord. Её можно изменить в настройках; новая модель загрузится после перезапуска.
+The application and interface are named **Native Home Use**. The default wake phrase is still **“Hey Jarvis”** because it is provided by a separate openWakeWord model. You can change it in Settings; the new model is loaded after restart.
 
-## Возможности
+## Features
 
-### Голос, чат и Gemini
+### Voice, chat, and Gemini
 
-- Ожидание настраиваемой фразы активации через openWakeWord и обнаружение речи через VAD.
-- Диалоги с Gemini Live, выбор модели, голоса, языка, микрофона и устройства вывода.
-- Ввод текстом из HUD и ввод голосом; ответы модели можно слышать и видеть в пузырях чата.
-- Настройка таймаута тишины и перебивания ответа голосом (для этого рекомендуются наушники).
-- Необязательный Google Search grounding; по умолчанию выключен, может расходовать квоту API.
+- Listen for a configurable wake phrase with openWakeWord and detect speech with VAD.
+- Use Gemini Live with selectable model, voice, language, microphone, and audio output device.
+- Send typed messages from the HUD or speak to the assistant; model responses can be heard and displayed in chat bubbles.
+- Configure the silence timeout and voice interruption (headphones are recommended for interruption).
+- Optionally enable Google Search grounding. It is off by default and may use API quota.
 
-### Windows и рабочий стол
+### Windows and desktop
 
-- Запуск Notepad, Calculator, Explorer, Paint, Task Manager и Windows Settings.
-- Открытие типовых папок пользователя, сайтов, поисковых запросов Google и YouTube.
-- Поиск списка открытых окон, сворачивание, разворачивание, восстановление, переключение и отправка команде закрытия окну; показ рабочего стола.
-- Управление воспроизведением и системной громкостью, получение сведений о загрузке CPU, памяти, диска и батарее.
-- Чтение и запись буфера обмена, создание скриншотов, заметки и таймеры.
-- Блокировка компьютера. Выключение, перезапуск и очистка заметок защищены подтверждением.
+- Launch Notepad, Calculator, Explorer, Paint, Task Manager, and Windows Settings.
+- Open common user folders, websites, Google searches, and YouTube searches.
+- List open windows; minimize, maximize, restore, focus, or send a close request to a window; show the desktop.
+- Control media playback and system volume; read CPU, memory, disk, and battery information.
+- Read and write clipboard text, capture screenshots, create notes, and manage timers.
+- Lock the computer. Shutdown, restart, and clearing notes use a confirmation flow.
 
-### Управление ПК по изображению экрана
+### Screen-aware PC control
 
-Необязательный режим ПК использует кадры экрана и автоматизацию Windows: обзор активного окна и курсора, поиск видимых элементов, перемещение и клик мышью, перетаскивание, прокрутка, ввод текста, смена раскладки и нажатие сочетаний клавиш. Ярлыки рабочего стола можно открывать по имени. Режим включается **Ctrl+Alt+K** или кнопкой-монитором. Инструкции инструментов требуют проверять экран до и после кликов и не зацикливаться на повторных неудачных действиях.
+Optional PC mode uses screen frames and Windows automation. It can inspect the active window and cursor, find visible elements, move or click the mouse, drag, scroll, type text, switch keyboard layout, and press key combinations. It can open desktop shortcuts by name. Toggle PC mode with **Ctrl+Alt+K** or the monitor button. The assistant's tool instructions ask it to check the screen around clicks and avoid repeating failed actions.
 
-### Home Assistant, сценарии и расписания
+### Home Assistant, scenes, and schedules
 
-- Подключение к Home Assistant по адресу и долгосрочному токену.
-- Загрузка состояний устройств и поддерживаемых команд, локальный каталог устройств, отправка команд с JSON-параметрами.
-- Поиск устройства по имени или комнате; передача модели доступных значений, например источников и режимов климата.
-- Сценарии из команд устройств, запуск голосом или из вкладки «Дом».
-- Разовые и ежедневные напоминания и запуск сценариев по времени. Если запуск пропущен более чем на короткое окно, сценарий задним числом не выполняется.
+- Connect to Home Assistant with a base URL and long-lived access token.
+- Load device states and supported commands, maintain a local device catalog, and send commands with JSON parameters.
+- Find devices by name or room and provide available values such as media sources and climate modes to the assistant.
+- Create scenes from device commands and run them by voice or from the Home tab.
+- Schedule one-time or daily reminders and scene runs. A scene that is significantly overdue is reported rather than run late.
 
-Home Assistant настраивается во вкладке «Дом». Для адресов вне локальной сети требуется HTTPS; HTTP разрешён только для приватных и локальных адресов. Токен шифруется Windows DPAPI в `keys.json`.
+Configure Home Assistant from the Home tab. HTTPS is required for non-local addresses; HTTP is accepted only for private or local addresses. The token is encrypted with Windows DPAPI and stored in `app/keys.json`.
 
-### HUD и визуализации
+### HUD and visualizations
 
-- Безрамочное окно поверх остальных окон, перетаскивание, компактный режим с шаром-индикатором, анимации и глобальные сочетания клавиш.
-- Вкладки чата и дома, статусы прослушивания/обработки/ответа, карточки погоды, таймеров, системы и уведомлений.
-- Динамические виджеты модели: крупный текст, текст, подписи, списки, таблицы, прогресс-бары, столбчатые и линейные графики, HTTPS-картинки и кнопки команд.
-- Темы «Тёмная», «Полночь», «Стекло» и «Светлая», акцентный цвет, прозрачность, высота чата и анимации.
-- Стеклянный режим берёт уменьшенный кадр рабочего стола в фоновом потоке, размывает его и рисует под панелями блики и контур.
-- Языки интерфейса и ответов: русский, украинский и английский.
+- Frameless, always-on-top window with dragging, compact orb mode, animations, and global keyboard shortcuts.
+- Chat and Home tabs, listening/thinking/speaking status, and weather, timer, system, and notification cards.
+- Dynamic model-generated widgets: large text, text, captions, lists, tables, progress bars, bar and line charts, HTTPS images, and command buttons.
+- Dark, Midnight, Glass, and Light themes, accent color, opacity, chat height, and animation settings.
+- Glass mode captures a downsampled desktop frame in a background thread, blurs it, and draws highlights and a rim behind HUD panels.
+- Interface and response languages: Russian, Ukrainian, and English.
 
-## Управление
+## Controls
 
-| Действие | Управление |
+| Action | Control |
 | --- | --- |
-| Показать/спрятать HUD | Ctrl+Alt+J |
-| Включить/выключить режим ПК | Ctrl+Alt+K |
-| Начать слушать или остановить ответ | Клик по шару |
-| Выключить/включить микрофон | Правый клик по шару |
-| Закрыть открытую панель | Esc |
-| Управление устройствами, сценариями, расписанием | Вкладка «Дом» |
-| Модель, аудио, внешний вид, поведение | Кнопка настроек |
+| Show or hide the HUD | Ctrl+Alt+J |
+| Toggle PC control mode | Ctrl+Alt+K |
+| Start listening or stop a response | Click the orb |
+| Toggle microphone mute | Right-click the orb |
+| Close the open panel | Esc |
+| Manage devices, scenes, and schedules | Home tab |
+| Configure model, audio, appearance, and behavior | Settings button |
 
-## Стек и требования
+## Technology and requirements
 
-- Windows 10/11; код использует Win32, `winsound`, PyAudio и Windows API для аудио.
-- Рекомендуется Python 3.11 или новее (рабочая среда проекта использовала Python 3.13).
-- Интерфейс: PySide6 и Qt SVG.
-- Голосовая модель: Google Gen AI Python SDK (`google-genai`), Gemini API и модель Gemini Live из настроек.
-- Аудио и wake word: `pyaudio`, `openwakeword`, `onnxruntime`, `numpy`.
-- Интеграция Windows: `pywin32`, `comtypes`, `pycaw`.
-- Система и изображения: `psutil`, `Pillow`, `mss`.
-- Дополнительные инструменты поиска и YouTube при вызове импортируют `ddgs` и `yt-dlp`.
-- Архитектура: asyncio для диалоговой сессии, потоки и executor для аудио/инструментов, Qt signals для связи с UI, `urllib` для HTTP, JSON для локальных настроек.
+- Windows 10/11; the code uses Win32, `winsound`, PyAudio, and Windows audio APIs.
+- Python 3.11 or newer is recommended (the project workspace has used Python 3.13).
+- UI: PySide6 and Qt SVG.
+- Voice model: Google Gen AI Python SDK (`google-genai`), Gemini API, and the configured Gemini Live model.
+- Audio and wake word: `pyaudio`, `openwakeword`, `onnxruntime`, and `numpy`.
+- Windows integration: `pywin32`, `comtypes`, and `pycaw`.
+- System information and images: `psutil`, `Pillow`, and `mss`.
+- Optional search and YouTube tools import `ddgs` and `yt-dlp` when called.
+- Architecture: asyncio for the live conversation, threads and executors for audio/tools, Qt signals for UI updates, `urllib` for HTTP, and JSON for local settings.
 
-В проекте пока нет lock-файла версий зависимостей.
+There is no dependency lock file yet.
 
-## Установка и запуск
+## Install and run
 
-Открой PowerShell в папке проекта и установи зависимости:
+Open PowerShell in the repository root and install dependencies:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-Дополнительные инструменты поиска и YouTube:
+The requirements file includes the optional DuckDuckGo and YouTube integrations. To install only those integrations separately:
 
 ```powershell
 python -m pip install ddgs yt-dlp
 ```
 
-Задай `GEMINI_API_KEY` в окружении либо запусти приложение и введи ключ в защищённом окне/настройках. Ключ хранится через Windows DPAPI для текущей учётной записи. Запуск:
+Set `GEMINI_API_KEY` in the environment, or launch the app and enter the key in its secure prompt or Settings. The key is protected with Windows DPAPI for the current Windows account. Run the app from the repository root:
 
 ```powershell
 python app/main.py
 ```
 
-При первом старте openWakeWord может загрузить модель фразы активации. Для Gemini Live и онлайн-функций нужен интернет. Возможность использовать конкретную модель Gemini зависит от доступа и квоты аккаунта Google.
+On first launch, openWakeWord may download the selected wake phrase model. Gemini Live and online features require internet access. Access to a specific Gemini model depends on the user's Google account and API quota.
 
-## Как устроен запуск
+## Runtime architecture
 
-`app/main.py` создаёт Qt-приложение и HUD, загружает настройки, регистрирует инструменты и запускает основной цикл ассистента и обработчик горячих клавиш в фоновых потоках. Аудио проходит через PyAudio и openWakeWord/VAD; активная сессия соединяется с Gemini Live через `google-genai`. Вызовы инструментов выполняются через executor, а обновления интерфейса передаются через Qt signal bus. `app/safety.py` добавляет подтверждение некоторых опасных действий и ограничение ожидания инструмента. `app/system.py` применяет выбор аудиоустройств и языка.
+`app/main.py` creates the Qt application and HUD, loads settings, registers tools, and starts the assistant loop and global-hotkey listener in background threads. Audio flows through PyAudio and openWakeWord/VAD; the active session connects to Gemini Live through `google-genai`. Tool calls run through an executor, and UI updates travel over a Qt signal bus. `app/safety.py` adds confirmation checks for selected destructive actions and a tool wait limit. `app/system.py` applies the selected audio devices and language.
 
-Вкладка «Дом» соединяет `app/home.py` (`home.Dashboard`) для каталога и Home Assistant с `app/plans.py` (`plans.House`) для сценариев и расписаний. Сценарии выполняют команды через общий обработчик устройств. `app/glass.py` захватывает экран посредством MSS в отдельном потоке и рисует уменьшенное размытое изображение под панелями.
+The Home tab combines `home.Dashboard` in `app/home.py` for the device catalog and Home Assistant with `plans.House` in `app/plans.py` for scenes and schedules. Scenes use the same device command handler as direct assistant calls. `app/glass.py` captures the desktop with MSS on a background thread and draws a downsampled, blurred image behind the panels.
 
-## Настройки
+## Settings
 
-Основные значения сохраняются в `settings.json`:
+Most user preferences are stored in `app/settings.json`:
 
-- Ассистент: `voice`, `model`, `wake`, `threshold`, `silence`, `search`, `barge`.
-- Персонализация: `name`, `city`, `extra`.
-- Аудио и язык: `mic`, `speaker`, `lang`.
-- Внешний вид: `theme`, `accent`, `opacity`, `chat_height`, `animations`, `position`; `pos` хранит позицию после перетаскивания.
-- Поведение: `errors` управляет показом ошибок; `chat` сохраняется как настройка UI.
+- Assistant: `voice`, `model`, `wake`, `threshold`, `silence`, `search`, and `barge`.
+- Personalization: `name`, `city`, and `extra`.
+- Audio and language: `mic`, `speaker`, and `lang`.
+- Appearance: `theme`, `accent`, `opacity`, `chat_height`, `animations`, and `position`; `pos` stores the manually dragged screen position.
+- Behavior: `errors` controls error display; `chat` is retained as a UI preference.
 
-Порог активации задаётся дробью от 0.20 до 0.90; тишина — в секундах. Смена wake word требует перезапуска. Поле модели редактируемое, поэтому неподдерживаемое имя модели может привести к ошибке подключения.
+The wake threshold is stored as a fraction from 0.20 to 0.90; silence is measured in seconds. Changing the wake phrase requires a restart. The model field is editable, so an unsupported model name can cause a connection error.
 
-`app/home.json` содержит адрес Home Assistant и каталог устройств. `app/keys.json` содержит защищённые ключи. `app/plans.json` содержит словарь `scenes`, список `schedule` и иконки сценариев. Заметки и скриншоты хранятся отдельно в каталоге данных пользователя.
+`app/home.json` stores the Home Assistant URL and device catalog. `app/keys.json` stores protected credentials. `app/plans.json` stores the `scenes` mapping, `schedule` list, and scene icons. Notes and screenshots are stored separately in the user's data directory.
 
-## Структура проекта
+## Repository layout
 
 ```text
 NativeHomeUse/
-├── app/                 # исходный код приложения
-├── examples/            # безопасные шаблоны локальных конфигов
+├── app/                 # application source code
+├── examples/            # safe local configuration templates
 ├── README.md
 ├── requirements.txt
 ├── LICENSE
 ├── .gitignore
 └── .gitattributes
 ```
-| Файл | Назначение |
+
+| File | Purpose |
 | --- | --- |
-| `app/main.py` | Точка входа, event bus, аудио-обёртки, HUD, карточки, горячие клавиши и подключение модулей. |
-| `app/jarvis.py` | Gemini Live, жизненный цикл диалога/аудио, базовые инструменты, таймеры, заметки и операции Windows. |
-| `app/hands.py` | Работа с кадрами экрана и инструменты мыши/клавиатуры для режима ПК. |
-| `app/home.py` | API Home Assistant, каталог устройств, выполнение команд и панель устройств. |
-| `app/plans.py` | Сценарии, расписания, редакторы вкладки «Дом» и инструменты ассистента. |
-| `app/settings.py` | Загрузка и сохранение настроек, экран настройки. |
-| `app/keys.py` | Защита и чтение ключей Windows DPAPI. |
-| `app/safety.py` | Подтверждение отдельных разрушительных операций и лимит ожидания вызовов. |
-| `app/system.py` | Выбор аудио устройств и понятные сообщения об ошибках. |
-| `app/glass.py` | Захват экрана и отрисовка размытого стеклянного фона. |
-| `app/theme.py` | Палитры тем, акценты и Qt stylesheet. |
-| `app/bubbles.py` | Пузыри чата. |
-| `app/widgets.py` | Генерация виджетов и графиков. |
-| `app/icons.py` | SVG-иконки и Qt icon engine. |
-| `app/i18n.py` | Перевод интерфейса и обработка колёсика прокрутки. |
-| `app/store.py` | Чтение JSON и атомарная запись настроек. |
-| `app/*.json` | Локальные настройки и ключи, создаваемые приложением; исключены из Git. |
+| `app/main.py` | Entry point, event bus, audio wrappers, HUD, cards, shortcuts, and integration wiring. |
+| `app/jarvis.py` | Gemini Live, dialog/audio lifecycle, core tools, timers, notes, and Windows operations. |
+| `app/hands.py` | Screen frames and mouse/keyboard automation for PC mode. |
+| `app/home.py` | Home Assistant API, device catalog, command execution, and device dashboard. |
+| `app/plans.py` | Scenes, schedules, Home tab editors, and assistant tools. |
+| `app/settings.py` | Settings loading, saving, and UI. |
+| `app/keys.py` | Windows DPAPI credential protection and retrieval. |
+| `app/safety.py` | Confirmation checks for selected destructive actions and tool wait limit. |
+| `app/system.py` | Audio device selection and user-facing error explanations. |
+| `app/glass.py` | Screen capture and blurred glass rendering. |
+| `app/theme.py` | Theme palettes, accents, and Qt stylesheet. |
+| `app/bubbles.py` | Chat bubble rendering. |
+| `app/widgets.py` | Generated widgets and charts. |
+| `app/icons.py` | SVG icons and Qt icon engine. |
+| `app/i18n.py` | UI translations and wheel-event handling. |
+| `app/store.py` | JSON reading and atomic writes. |
+| `app/*.json` | Local settings and credentials created by the app; ignored by Git. |
 
-## Каталог инструментов ассистента
+## Assistant tool catalog
 
-Инструменты регистрируются в модулях `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/home.py`, `app/plans.py` и `app/widgets.py`.
+Tools are registered in `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/home.py`, `app/plans.py`, and `app/widgets.py`.
 
-**Диалог:** `end_conversation`, `exit_jarvis`.
+**Conversation:** `end_conversation`, `exit_jarvis`.
 
-**Приложения и веб:** `open_app`, `open_folder`, `open_website`, `search_web`, `search_youtube`; дополнительные `play_youtube` и `web_lookup`.
+**Apps and web:** `open_app`, `open_folder`, `open_website`, `search_web`, `search_youtube`; optional `play_youtube` and `web_lookup`.
 
-**Окна:** `list_windows`, `minimize_window`, `maximize_window`, `restore_window`, `focus_window`, `close_window`, `show_desktop`.
+**Windows:** `list_windows`, `minimize_window`, `maximize_window`, `restore_window`, `focus_window`, `close_window`, `show_desktop`.
 
-**Медиа и звук:** `media_control`, `get_volume`, `set_volume`, `change_volume`, `mute_volume`, `unmute_volume`.
+**Media and audio:** `media_control`, `get_volume`, `set_volume`, `change_volume`, `mute_volume`, `unmute_volume`.
 
-**Информация и данные:** `get_time`, `get_system_info`, `get_weather`, `read_clipboard`, `copy_to_clipboard`, `take_screenshot`.
+**Information and data:** `get_time`, `get_system_info`, `get_weather`, `read_clipboard`, `copy_to_clipboard`, `take_screenshot`.
 
-**Заметки и таймеры:** `add_note`, `read_notes`, `clear_notes`, `set_timer`, `list_timers`, `cancel_timer`.
+**Notes and timers:** `add_note`, `read_notes`, `clear_notes`, `set_timer`, `list_timers`, `cancel_timer`.
 
-**Питание:** `lock_computer`, `shutdown_computer`, `restart_computer`, `cancel_shutdown`.
+**Power:** `lock_computer`, `shutdown_computer`, `restart_computer`, `cancel_shutdown`.
 
 **HUD:** `show_card`, `show_system_widget`, `close_widgets`, `hide_window`, `show_window`.
 
-**Управление ПК (`hands.py`):** `open_on_desktop`, `look`, `find_elements`, `move_mouse`, `zoom`, `click_here`, `check_result`, `drag`, `scroll`, `type_text`, `set_layout`, `press_keys`. Внутренняя функция `click` не регистрируется как инструмент модели.
+**PC control (`app/hands.py`):** `open_on_desktop`, `look`, `find_elements`, `move_mouse`, `zoom`, `click_here`, `check_result`, `drag`, `scroll`, `type_text`, `set_layout`, and `press_keys`. The internal `click` helper is not registered as a model tool.
 
-**Дом и расписания:** `show_home`, `list_devices`, `device_command`, `run_scenario`, `create_scenario`, `add_schedule`, `list_plans`, `delete_plan`.
+**Home and schedules:** `show_home`, `list_devices`, `device_command`, `run_scenario`, `create_scenario`, `add_schedule`, `list_plans`, and `delete_plan`.
 
-**Визуальные виджеты:** `show_widget`.
+**Visual widgets:** `show_widget`.
 
-## Файлы данных и конфиденциальность
+## Data and privacy
 
-- Голос и запросы отправляются в Gemini API. По погоде, поиску, YouTube, Home Assistant и картинкам виджетов приложение также обращается к сетевым сервисам.
-- Ключи защищены Windows DPAPI и связаны с Windows-учётной записью/контекстом машины. Копия `app/keys.json` на другом компьютере или аккаунте не расшифруется.
-- Каталог устройств, сценарии, расписания, настройки, заметки и скриншоты хранятся локально. В текущем коде заметки и скриншоты лежат в `%USERPROFILE%\Jarvis`.
-- Режим ПК может печатать, нажимать кнопки и работать с окнами приложений. Включай его, когда действительно требуется управление текущим рабочим столом.
-- Проект рассчитан на Windows и не является кроссплатформенным.
+- Voice and requests are sent to the Gemini API. Weather, search, YouTube, Home Assistant, and widget images may also contact their respective online services.
+- Credentials are protected with Windows DPAPI and bound to the Windows user account/machine context. A copy of `app/keys.json` cannot be decrypted by another Windows account or computer.
+- Device catalogs, scenes, schedules, preferences, notes, and screenshots are stored locally. Notes and screenshots are currently stored under `%USERPROFILE%\Jarvis`.
+- PC mode can type, click, and operate desktop applications. Enable it when you want the assistant to control the current desktop.
+- The project is Windows-specific and is not currently cross-platform.
 
-## Текущие ограничения
+## Current limitations
 
-- В проекте пока нет автоматических тестов, манифеста упаковки или lock-файла зависимостей.
-- Каталог Home Assistant в `app/home.json` настроен под конкретную установку и должен быть изменён для другого дома.
-- Фраза активации по умолчанию — «Hey Jarvis»; доступность других фраз зависит от установленной модели openWakeWord.
-- Доступность имени модели Gemini и лимиты API определяются актуальным аккаунтом Google.
+- There is no automated test suite, packaging manifest, or dependency lock file yet.
+- The Home Assistant catalog must be configured for each installation.
+- The default wake phrase is “Hey Jarvis”; support for other phrases depends on the available openWakeWord model.
+- Gemini model availability and API quotas depend on the user's Google account.
 
-## Шаблоны конфигурации и Git
+## Configuration templates and Git
 
-`requirements.txt` содержит зависимости для всех перечисленных функций, включая необязательные поиск DuckDuckGo и поиск YouTube. Установка всех зависимостей выполняется командой `python -m pip install -r requirements.txt`.
+`requirements.txt` includes dependencies for the documented features, including the optional DuckDuckGo and YouTube integrations. Install everything with `python -m pip install -r requirements.txt`.
 
-В репозитории лежат безопасные шаблоны:
+The repository includes safe templates:
 
-- `examples/settings.example.json` — пример пользовательских настроек;
-- `examples/home.example.json` — пустой каталог Home Assistant без адреса частной сети;
-- `examples/plans.example.json` — пустые сценарии и расписание.
+- `examples/settings.example.json` — example user preferences;
+- `examples/home.example.json` — empty Home Assistant catalog without a private network address;
+- `examples/plans.example.json` — empty scenes and schedule.
 
-Чтобы использовать шаблон, скопируй его в папку `app/` как рабочий файл без суффикса `.example` (`app/settings.json`, `app/home.json` или `app/plans.json`) и настрой под себя. Приложение также умеет работать без этих файлов и создаёт их при сохранении настроек. `keys.json` не имеет шаблона: ключ Gemini вводится в приложении или задаётся переменной `GEMINI_API_KEY`, а токен Home Assistant вводится в интерфейсе. Секреты не добавляй в репозиторий.
+To use a template, copy it into `app/` without the `.example` suffix (`app/settings.json`, `app/home.json`, or `app/plans.json`) and customize it. The app can also run without these files and creates them when settings are saved. There is no `keys.json` template: enter the Gemini key in the app or set `GEMINI_API_KEY`; enter the Home Assistant token in the UI. Do not commit secrets.
 
-`.gitignore` в корне репозитория исключает локальные настройки, ключи, виртуальные окружения, кэш, логи и скриншоты. Перед коммитом проверь `git status` и убедись, что в список не попали реальные токены, IP-адреса или личные настройки.
+The root `.gitignore` excludes local settings, keys, virtual environments, caches, logs, and screenshots. Before committing, check `git status` to make sure no tokens, private IP addresses, or personal settings are included.
