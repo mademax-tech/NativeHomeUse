@@ -46,6 +46,7 @@ from pycaw.pycaw import AudioUtilities
 # ============================================================
 
 API_KEY = os.getenv("GEMINI_API_KEY")
+client = None
 
 MODEL_NAME = "gemini-3.8-live"
 VOICE_NAME = "Puck"
@@ -1030,6 +1031,7 @@ async def run_live(client, audio, vad, tool_pool):
 # ============================================================
 
 def main():
+    global client
     if not API_KEY:
         raise RuntimeError(
             "Не найден GEMINI_API_KEY! Проверь переменные окружения PyCharm."

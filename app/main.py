@@ -49,7 +49,18 @@ bus = Bus()
 emit = bus.event.emit
 wake, stop, muted = threading.Event(), threading.Event(), threading.Event()
 inbox = queue.Queue()
-ui = {"level": 0.0, "typing": False}
+ui = {"level": 0.0, "typing": False, "capture_allowed": False}
+
+
+def apply_capture_visibility(allowed):
+    """Allow or exclude all app windows from Windows screen capture."""
+    ui["capture_allowed"] = bool(allowed)
+    affinity = 0 if allowed else 0x11  # WDA_NONE / WDA_EXCLUDEFROMCAPTURE
+    for window in QApplication.topLevelWidgets():
+        try:
+            ctypes.windll.user32.SetWindowDisplayAffinity(int(window.winId()), affinity)
+        except Exception:
+            pass
 
 
 # ===================== связь с ядром =====================
@@ -382,7 +393,7 @@ class Mini(QWidget):
         arrow.setGeometry(24, 54, 28, 18)
         arrow.setStyleSheet("padding: 0;")
         arrow.clicked.connect(lambda: hud.show())
-        ctypes.windll.user32.SetWindowDisplayAffinity(int(self.winId()), 0x11)
+        apply_capture_visibility(ui["capture_allowed"])
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -422,7 +433,7 @@ class Morph(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         area = QApplication.primaryScreen().geometry()
         self.setGeometry(area)
-        ctypes.windll.user32.SetWindowDisplayAffinity(int(self.winId()), 0x11)
+        apply_capture_visibility(ui["capture_allowed"])
         self.picture, self.opening, self.t = picture, opening, 0.0
         self.circle = circle
         no_transitions(self)
@@ -473,7 +484,7 @@ class Deck(QWidget):
         self.box = QVBoxLayout(self)
         self.box.setSpacing(0)
         self.box.setAlignment(Qt.AlignTop)
-        ctypes.windll.user32.SetWindowDisplayAffinity(int(self.winId()), 0x11)
+        apply_capture_visibility(ui["capture_allowed"])
 
 
 class HUD(QWidget):
@@ -713,6 +724,10 @@ class HUD(QWidget):
     def toggle_mute(self):
         muted.clear() if muted.is_set() else muted.set()
         self.status.setText("Микрофон выключен" if muted.is_set() else "Микрофон включён")
+
+    def set_capture_visibility(self, allowed):
+        ui["capture_allowed"] = bool(allowed)
+        apply_capture_visibility(allowed)
 
     def quick(self, command):
         if command is None:
@@ -959,6 +974,7 @@ if __name__ == "__main__":
     hud = HUD()
     hud.show()
     ghost = hands.Ghost(hud)
+    hud.set_capture_visibility(settings.values.get("capture_allowed", False))
     bus.event.connect(ghost.on_event)
     threading.Thread(target=hotkey, daemon=True).start()
     threading.Thread(target=core, daemon=True).start()

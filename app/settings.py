@@ -1,5 +1,5 @@
 """Настройки Джарвиса: вкладка в HUD и файл settings.json."""
-import json
+import json, os
 from pathlib import Path
 
 import keys
@@ -22,7 +22,9 @@ def load(jarvis):
                   threshold=jarvis.WAKEWORD_THRESHOLD, silence=jarvis.SILENCE_TIMEOUT,
                   search=jarvis.USE_GOOGLE_SEARCH, barge=jarvis.ALLOW_BARGE_IN,
                   name="", city="Киев", extra="", position=POSITIONS[0], chat=True,
-                  theme="Тёмная", accent="Небо", opacity=96, chat_height=340, animations=True, lang="Русский", errors=True, mic="По умолчанию", speaker="По умолчанию")
+                  theme="Тёмная", accent="Небо", opacity=96, chat_height=340, animations=True,
+                  capture_allowed=False, lang="Русский", errors=True,
+                  mic="По умолчанию", speaker="По умолчанию")
     values.update(store.read_json(PATH))
 
 
@@ -141,6 +143,10 @@ class Pane(QWidget):
         moving.setChecked(values["animations"])
         moving.toggled.connect(lambda v: preview("animations", v))
         form.addRow(moving)
+        capture = QCheckBox("Показывать HUD на скриншотах")
+        capture.setChecked(values["capture_allowed"])
+        capture.toggled.connect(lambda v: self.set_capture(v, preview))
+        form.addRow(capture)
         section("АССИСТЕНТ")
         self.name, self.city = QLineEdit(values["name"]), QLineEdit(values["city"])
         self.voice = combo(VOICES, values["voice"])
@@ -185,6 +191,10 @@ class Pane(QWidget):
         self.note = QLabel("")
         form.addRow(self.note)
 
+    def set_capture(self, allowed, preview):
+        self.window_.set_capture_visibility(allowed)
+        preview("capture_allowed", allowed)
+
     def commit(self):
         if i18n.original(self.position) != values["position"]:
             values.pop("pos", None)
@@ -204,6 +214,8 @@ class Pane(QWidget):
         key = self.key.text().strip()
         if key:
             keys.put("gemini", key)
+            self.jarvis.API_KEY = key
+            os.environ["GEMINI_API_KEY"] = key
             self.jarvis.client = genai.Client(api_key=key, http_options={"api_version": "v1beta"})
             self.key.clear()
         apply(self.jarvis)

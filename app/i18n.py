@@ -72,6 +72,7 @@ TABLE = """
 Стекло|Скло|Glass
 Акцент|Акцент|Accent
 Анимации (после перезапуска)|Анімації (після перезапуску)|Animations (after restart)
+Показывать HUD на скриншотах|Показувати HUD на знімках екрана|Show HUD in screenshots
 Ключ Gemini|Ключ Gemini|Gemini key
 оставьте пустым, чтобы не менять|залиште порожнім, щоб не змінювати|leave empty to keep
 Ваше имя|Ваше ім'я|Your name

@@ -9,6 +9,8 @@ psutil
 pywin32
 comtypes
 pycaw
+pynput
+uiautomation
 Pillow
 mss
 

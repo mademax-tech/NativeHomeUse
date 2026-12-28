@@ -54,9 +54,12 @@ Configure Home Assistant from the Home tab. HTTPS is required for non-local addr
 | Toggle PC control mode | Ctrl+Alt+K |
 | Start listening or stop a response | Click the orb |
 | Toggle microphone mute | Right-click the orb |
+| Allow or block HUD capture in Windows screenshots | Toggle “Show HUD in screenshots” in Settings, then use Win+Shift+S |
 | Close the open panel | Esc |
 | Manage devices, scenes, and schedules | Home tab |
 | Configure model, audio, appearance, and behavior | Settings button |
+
+The HUD is excluded from Windows screen capture by default. In Settings, toggle “Show HUD in screenshots” to make it visible to Win+Shift+S and other captures. The preference is saved and restored on startup.
 
 ## Technology and requirements
 
@@ -65,7 +68,7 @@ Configure Home Assistant from the Home tab. HTTPS is required for non-local addr
 - UI: PySide6 and Qt SVG.
 - Voice model: Google Gen AI Python SDK (`google-genai`), Gemini API, and the configured Gemini Live model.
 - Audio and wake word: `pyaudio`, `openwakeword`, `onnxruntime`, and `numpy`.
-- Windows integration: `pywin32`, `comtypes`, and `pycaw`.
+- Windows integration: `pywin32`, `comtypes`, `pycaw`, `pynput`, and `uiautomation`.
 - System information and images: `psutil`, `Pillow`, and `mss`.
 - Optional search and YouTube tools import `ddgs` and `yt-dlp` when called.
 - Architecture: asyncio for the live conversation, threads and executors for audio/tools, Qt signals for UI updates, `urllib` for HTTP, and JSON for local settings.

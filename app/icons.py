@@ -10,6 +10,7 @@ P = {
     "mini": '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>',
     "minus": '<path d="M6 12h12"/>', "close": '<path d="M7 7l10 10M17 7L7 17"/>',
     "monitor": '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/>',
+    "capture": '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="4"/><path d="M8 4l1-2h6l1 2"/>',
     "plus": '<path d="M12 5v14M5 12h14"/>', "back": '<path d="M15 5l-7 7 7 7"/>',
     "down": '<path d="M6 9l6 6 6-6"/>', "power": '<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>',
     "light": '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11z"/>',
