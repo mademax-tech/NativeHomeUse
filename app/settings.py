@@ -1,0 +1,211 @@
+"""Настройки Джарвиса: вкладка в HUD и файл settings.json."""
+import json
+from pathlib import Path
+
+import keys
+import store
+from google import genai
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout, QLabel,
+                               QHBoxLayout, QLineEdit, QPlainTextEdit, QPushButton, QSlider, QWidget)
+
+PATH = Path(__file__).with_name("settings.json")
+VOICES = ["Puck", "Charon", "Kore", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"]
+WAKEWORDS = ["hey_jarvis", "alexa", "hey_mycroft", "hey_rhasspy"]
+POSITIONS = ["по центру", "слева", "справа"]
+values = {}
+
+
+def load(jarvis):
+    values.update(voice=jarvis.VOICE_NAME, model=jarvis.MODEL_NAME, wake=jarvis.WAKEWORD_NAME,
+                  threshold=jarvis.WAKEWORD_THRESHOLD, silence=jarvis.SILENCE_TIMEOUT,
+                  search=jarvis.USE_GOOGLE_SEARCH, barge=jarvis.ALLOW_BARGE_IN,
+                  name="", city="Киев", extra="", position=POSITIONS[0], chat=True,
+                  theme="Тёмная", accent="Небо", opacity=96, chat_height=340, animations=True, lang="Русский", errors=True, mic="По умолчанию", speaker="По умолчанию")
+    values.update(store.read_json(PATH))
+
+
+def save():
+    store.write_json(PATH, values)
+
+
+def apply(jarvis):
+    jarvis.VOICE_NAME = values["voice"]
+    jarvis.MODEL_NAME = values["model"]
+    jarvis.WAKEWORD_THRESHOLD = values["threshold"]
+    jarvis.SILENCE_TIMEOUT = values["silence"]
+    jarvis.USE_GOOGLE_SEARCH = values["search"]
+    jarvis.ALLOW_BARGE_IN = values["barge"]
+
+
+def install(jarvis):
+    load(jarvis)
+    apply(jarvis)
+    jarvis.WAKEWORD_NAME = values["wake"]     # модель грузится только при запуске
+    make_config = jarvis.make_live_config
+
+    def personal_config():
+        config = make_config()
+        text = ""
+        if values["name"]:
+            text += f"\nПользователя зовут {values['name']}."
+        if values["city"]:
+            text += f"\nЕго город по умолчанию: {values['city']}."
+        if values["extra"]:
+            text += f"\nПОЖЕЛАНИЯ ПОЛЬЗОВАТЕЛЯ:\n{values['extra']}"
+        config.system_instruction += text
+        return config
+
+    jarvis.make_live_config = personal_config
+
+
+def place(window):
+    screen = QApplication.primaryScreen().availableGeometry()
+    x = {"слева": screen.left(), "справа": screen.right() - 540}.get(
+        values["position"], screen.center().x() - 270)
+    y = screen.top()
+    if "pos" in values:                  # панель перетаскивали, не даём ей уехать за экран
+        x = max(screen.left(), min(values["pos"][0], screen.right() - 540))
+        y = max(screen.top(), min(values["pos"][1], screen.bottom() - 200))
+    window.setGeometry(x, y, 540, screen.bottom() - y)
+
+
+class Pane(QWidget):
+    def __init__(self, jarvis, window):
+        super().__init__()
+        self.jarvis, self.window_ = jarvis, window
+        form = QFormLayout(self)
+        form.setRowWrapPolicy(QFormLayout.WrapAllRows)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setContentsMargins(0, 6, 0, 0)
+        form.setVerticalSpacing(8)
+
+        def combo(items, current, editable=False):
+            box = QComboBox()
+            box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            box.setMinimumContentsLength(12)
+            box.setEditable(editable)
+            box.addItems(items)
+            box.setCurrentText(current)
+            return box
+
+        def slider(low, high, value, show):
+            item, label = QSlider(Qt.Horizontal), QLabel()
+            item.setRange(low, high)
+            item.valueChanged.connect(lambda v: label.setText(show(v)))
+            item.setValue(value)
+            label.setText(show(item.value()))
+            form.addRow(label, item)
+            return item
+
+        import theme
+        global i18n
+        import i18n
+
+        def section(title):
+            label = QLabel(title)
+            label.setObjectName("section")
+            form.addRow(label)
+
+        def preview(key, value):              # внешний вид меняется сразу
+            values[key] = value
+            window.restyle()
+            try:
+                save()
+            except OSError:
+                pass
+
+        section("ОФОРМЛЕНИЕ")
+        look = combo(list(theme.THEMES), values["theme"])
+        look.currentIndexChanged.connect(lambda _: preview("theme", i18n.original(look)))
+        form.addRow("Тема", look)
+        swatches = QWidget()
+        row = QHBoxLayout(swatches)
+        row.setContentsMargins(0, 0, 0, 0)
+        for name, color in theme.ACCENTS.items():
+            dot = QPushButton()
+            dot.setFixedSize(28, 28)
+            dot.setToolTip(name)
+            dot.setCursor(Qt.PointingHandCursor)
+            dot.setStyleSheet(f"QPushButton {{ background: {color}; border-radius: 14px; }}"
+                              "QPushButton:hover { border: 3px solid rgba(128,128,128,180); }")
+            dot.clicked.connect(lambda _=False, n=name: preview("accent", n))
+            row.addWidget(dot)
+        form.addRow("Акцент", swatches)
+        opacity = slider(70, 100, values["opacity"], lambda v: f"Непрозрачность: {v}%")
+        opacity.valueChanged.connect(lambda v: preview("opacity", v))
+        height = slider(200, 520, values["chat_height"], lambda v: f"Высота чата: до {v}")
+        height.valueChanged.connect(lambda v: preview("chat_height", v))
+        moving = QCheckBox("Анимации (после перезапуска)")
+        moving.setChecked(values["animations"])
+        moving.toggled.connect(lambda v: preview("animations", v))
+        form.addRow(moving)
+        section("АССИСТЕНТ")
+        self.name, self.city = QLineEdit(values["name"]), QLineEdit(values["city"])
+        self.voice = combo(VOICES, values["voice"])
+        self.model = combo(["gemini-3.8-live", "gemini-3.1-flash-live-preview"],
+                           values["model"], True)
+        self.wake = combo(WAKEWORDS, values["wake"])
+        import system
+        self.mic = combo(["По умолчанию", *system.devices(False)], values["mic"])
+        self.speaker = combo(["По умолчанию", *system.devices(True)], values["speaker"])
+        self.lang = combo(list(system.LANGS), values["lang"])
+        for title, widget in (("Микрофон", self.mic), ("Вывод звука", self.speaker),
+                              ("Язык", self.lang)):
+            form.addRow(title, widget)
+        self.position = combo(POSITIONS, values["position"])
+        self.key = QLineEdit(placeholderText="оставьте пустым, чтобы не менять")
+        self.key.setEchoMode(QLineEdit.Password)
+        for title, widget in (("Ключ Gemini", self.key), ("Ваше имя", self.name), ("Город", self.city),
+                              ("Голос", self.voice), ("Модель", self.model),
+                              ("Фраза (после перезапуска)", self.wake),
+                              ("Где панель", self.position)):
+            form.addRow(title, widget)
+        self.threshold = slider(20, 90, round(values["threshold"] * 100),
+                                lambda v: f"Строгость фразы: {v / 100:.2f}")
+        self.silence = slider(3, 30, round(values["silence"]), lambda v: f"Пауза: {v} с")
+        self.search = QCheckBox("Поиск Google (тратит квоту)")
+        self.search.setChecked(values["search"])
+        self.barge = QCheckBox("Перебивать голосом (нужны наушники)")
+        self.barge.setChecked(values["barge"])
+        self.errors = QCheckBox("Показывать сообщения об ошибках")
+        self.errors.setChecked(values["errors"])
+        form.addRow(self.errors)
+        form.addRow(self.search)
+        form.addRow(self.barge)
+        self.extra = QPlainTextEdit(values["extra"])
+        self.extra.setPlaceholderText("Характер и правила: «отвечай с юмором»…")
+        self.extra.setFixedHeight(70)
+        form.addRow(self.extra)
+        button = QPushButton("Сохранить")
+        button.setObjectName("save")
+        button.clicked.connect(self.commit)
+        form.addRow(button)
+        self.note = QLabel("")
+        form.addRow(self.note)
+
+    def commit(self):
+        if i18n.original(self.position) != values["position"]:
+            values.pop("pos", None)
+        values.update(
+            name=self.name.text().strip(), city=self.city.text().strip(),
+            voice=self.voice.currentText(), model=self.model.currentText().strip(),
+            errors=self.errors.isChecked(), mic=i18n.original(self.mic), speaker=i18n.original(self.speaker),
+            lang=self.lang.currentText(), wake=self.wake.currentText(), position=i18n.original(self.position),
+            threshold=self.threshold.value() / 100, silence=float(self.silence.value()),
+            search=self.search.isChecked(), barge=self.barge.isChecked(),
+            extra=self.extra.toPlainText().strip())
+        try:
+            save()
+        except OSError as error:
+            self.note.setText(f"Не сохранилось: {error}")
+            return
+        key = self.key.text().strip()
+        if key:
+            keys.put("gemini", key)
+            self.jarvis.client = genai.Client(api_key=key, http_options={"api_version": "v1beta"})
+            self.key.clear()
+        apply(self.jarvis)
+        place(self.window_)
+        self.note.setText("Сохранено и останется после перезапуска.")

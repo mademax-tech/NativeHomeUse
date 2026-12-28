@@ -1,0 +1,213 @@
+"""Перевод интерфейса на лету и защита настроек от прокрутки колесом."""
+import re
+
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QWheelEvent
+from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QLabel,
+                               QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea,
+                               QSlider)
+import bubbles
+import settings
+
+ORIG = Qt.UserRole + 1
+TABLE = """
+Чат|Чат|Chat
+Дом|Дім|Home
+Устройства|Пристрої|Devices
+Сценарии|Сценарії|Scenes
+Расписание|Розклад|Schedule
+Добавить|Додати|Add
+Подключение|Підключення|Connection
+Подключить|Підключити|Connect
+Сохранить|Зберегти|Save
+Удалить|Видалити|Delete
+Запланировать|Запланувати|Schedule it
+Каждый день|Щодня|Every day
+Один раз|Один раз|Once
+Новый сценарий|Новий сценарій|New scene
+Новое напоминание|Нове нагадування|New reminder
+Сохранить сценарий|Зберегти сценарій|Save scene
+Сценарий|Сценарій|Scene
+Напоминание|Нагадування|Reminder
+КОГДА|КОЛИ|WHEN
+ЧТО|ЩО|WHAT
+ЧТО СДЕЛАТЬ|ЩО ЗРОБИТИ|WHAT TO DO
+Только напомнить|Лише нагадати|Just remind
+Запустить|Запустити|Run
+Изменить|Змінити|Edit
+Убрать шаг|Прибрати крок|Remove step
+Добавить шаг|Додати крок|Add step
+Назад|Назад|Back
+Новое устройство|Новий пристрій|New device
+Настройка|Налаштування|Setup
+Поиск…|Пошук…|Search…
+Название, например «Кино»|Назва, наприклад «Кіно»|Name, e.g. “Movie”
+О чём напомнить|Про що нагадати|Reminder text
+Как называть голосом|Як називати голосом|Spoken name
+Комната|Кімната|Room
+Адрес|Адреса|Address
+Токен|Токен|Token
+Долгосрочный токен|Довгостроковий токен|Long-lived token
+Вставить из буфера|Вставити з буфера|Paste
+Что разрешено Native Home Use (двойной клик проверяет команду)|Що дозволено Native Home Use (подвійний клік перевіряє)|Allowed commands (double-click to test)
+Пока пусто. Нажмите «Добавить».|Поки порожньо. Натисніть «Додати».|Nothing yet. Press “Add”.
+Спросите что-нибудь…|Запитайте щось…|Ask anything…
+Что умеешь?|Що вмієш?|What can you do?
+Погода|Погода|Weather
+Таймер 5 мин|Таймер 5 хв|5 min timer
+Система|Система|System
+СИСТЕМА|СИСТЕМА|SYSTEM
+Загружаюсь…|Завантажуюсь…|Loading…
+Слушаю…|Слухаю…|Listening…
+Думаю…|Думаю…|Thinking…
+Отвечаю|Відповідаю|Speaking
+Микрофон выключен|Мікрофон вимкнено|Microphone off
+Микрофон включён|Мікрофон увімкнено|Microphone on
+ОФОРМЛЕНИЕ|ВИГЛЯД|APPEARANCE
+АССИСТЕНТ|АСИСТЕНТ|ASSISTANT
+Тема|Тема|Theme
+Тёмная|Темна|Dark
+Полночь|Північ|Midnight
+Светлая|Світла|Light
+Стекло|Скло|Glass
+Акцент|Акцент|Accent
+Анимации (после перезапуска)|Анімації (після перезапуску)|Animations (after restart)
+Ключ Gemini|Ключ Gemini|Gemini key
+оставьте пустым, чтобы не менять|залиште порожнім, щоб не змінювати|leave empty to keep
+Ваше имя|Ваше ім'я|Your name
+Город|Місто|City
+Голос|Голос|Voice
+Модель|Модель|Model
+Фраза (после перезапуска)|Фраза (після перезапуску)|Wake word (after restart)
+Где панель|Де панель|Panel position
+по центру|по центру|center
+слева|зліва|left
+справа|справа|right
+Микрофон|Мікрофон|Microphone
+Вывод звука|Вивід звуку|Speakers
+По умолчанию|За замовчуванням|Default
+Язык|Мова|Language
+Показывать сообщения об ошибках|Показувати повідомлення про помилки|Show error messages
+Поиск Google (тратит квоту)|Пошук Google (витрачає квоту)|Google search (uses quota)
+Перебивать голосом (нужны наушники)|Перебивати голосом (потрібні навушники)|Voice interrupt (needs headphones)
+Характер и правила: «отвечай с юмором»…|Характер і правила: «відповідай з гумором»…|Personality and rules…
+Сохранено и останется после перезапуска.|Збережено назавжди.|Saved.
+Настройки (Esc закрывает)|Налаштування (Esc закриває)|Settings (Esc closes)
+Свернуть в кружок|Згорнути в кружок|Minimize to circle
+Выключить Native Home Use|Вимкнути Native Home Use|Quit Native Home Use
+Раскрыть|Розгорнути|Expand
+Клик: говорить или остановить. Правый клик: микрофон|Клік: говорити чи зупинити. Правий клік: мікрофон|Click: talk or stop. Right click: mic
+Включить|Увімкнути|Turn on
+Выключить|Вимкнути|Turn off
+Переключить|Перемкнути|Toggle
+Воспроизвести|Відтворити|Play
+Пауза|Пауза|Pause
+Стоп|Стоп|Stop
+Следующее|Наступне|Next
+Предыдущее|Попереднє|Previous
+Громче|Гучніше|Volume up
+Тише|Тихіше|Volume down
+Задать громкость|Задати гучність|Set volume
+Без звука|Без звуку|Mute
+Кнопки пульта|Кнопки пульта|Remote buttons
+ТАЙМЕР ЗАВЕРШЁН|ТАЙМЕР ЗАВЕРШЕНО|TIMER DONE
+СБОЙ СВЯЗИ|ЗБІЙ ЗВ'ЯЗКУ|CONNECTION ERROR
+"""
+WORDS = {line.split("|")[0]: line.split("|")[1:] for line in TABLE.strip().splitlines()}
+# надписи с изменяющейся частью переводим по началу
+PARTS = """Шагов: |Кроків: |Steps: 
+Непрозрачность: |Непрозорість: |Opacity: 
+Высота чата: до |Висота чату: до |Chat height: up to 
+Строгость фразы: |Суворість фрази: |Wake strictness: 
+Пауза: |Пауза: |Silence: 
+ПОГОДА · |ПОГОДА · |WEATHER · 
+ТАЙМЕР · |ТАЙМЕР · |TIMER · 
+Скажите «|Скажіть «|Say “"""
+PARTS = [line.split("|") for line in PARTS.splitlines()]
+
+
+def tr(text):
+    column = {"Українська": 0, "English": 1}.get(settings.values.get("lang"))
+    if column is None:
+        return text
+    if text in WORDS:
+        return WORDS[text][column]
+    for start, *variants in PARTS:
+        if text.startswith(start):
+            return variants[column] + text[len(start):]
+    return text
+
+
+def swap(widget, key, current, apply):
+    """Помнит русский оригинал, чтобы язык переключался в обе стороны."""
+    original, shown = widget.property("ru_" + key), widget.property("shown_" + key)
+    if original is None or current != shown:          # текст задала программа
+        original = current
+        widget.setProperty("ru_" + key, original)
+    new = tr(original)
+    widget.setProperty("shown_" + key, new)
+    if new != current:
+        apply(new)
+
+
+def items(owner, count, text, data, set_data, set_text):
+    for i in range(count):
+        if data(i) is None:
+            set_data(i, text(i))
+        new = tr(data(i))
+        if new != text(i):
+            set_text(i, new)
+
+
+def original(box):
+    """Значение списка на русском, независимо от языка интерфейса."""
+    return box.itemData(box.currentIndex(), ORIG) or box.currentText()
+
+
+translated = False
+
+
+def translate():
+    global translated
+    foreign = settings.values.get("lang", "Русский") != "Русский"
+    if not foreign and not translated:          # на русском обходить виджеты незачем
+        return
+    translated = foreign
+    for widget in QApplication.allWidgets():
+        parent = widget.parentWidget()
+        while parent and not isinstance(parent, bubbles.Chat):
+            parent = parent.parentWidget()
+        if parent:                                    # сообщения чата не переводим
+            continue
+        if widget.toolTip():
+            swap(widget, "tip", widget.toolTip(), widget.setToolTip)
+        if isinstance(widget, (QLabel, QPushButton, QCheckBox)) and widget.text():
+            swap(widget, "text", widget.text(), widget.setText)
+        elif isinstance(widget, (QLineEdit, QPlainTextEdit)) and widget.placeholderText():
+            swap(widget, "hint", widget.placeholderText(), widget.setPlaceholderText)
+        elif isinstance(widget, QComboBox) and not widget.isEditable():
+            items(widget, widget.count(), widget.itemText,
+                  lambda i, w=widget: w.itemData(i, ORIG),
+                  lambda i, v, w=widget: w.setItemData(i, v, ORIG), widget.setItemText)
+        elif isinstance(widget, QListWidget):
+            items(widget, widget.count(), lambda i, w=widget: w.item(i).text(),
+                  lambda i, w=widget: w.item(i).data(ORIG),
+                  lambda i, v, w=widget: w.item(i).setData(ORIG, v),
+                  lambda i, v, w=widget: w.item(i).setText(v))
+
+
+class NoWheel(QObject):
+    """Колесо над ползунком или списком прокручивает страницу, а не меняет значение."""
+    def eventFilter(self, widget, event):
+        if event.type() == QEvent.Wheel and isinstance(widget, (QSlider, QComboBox, QAbstractSpinBox)):
+            area = widget.parentWidget()          # отдаём прокрутку странице
+            while area and not isinstance(area, QScrollArea):
+                area = area.parentWidget()
+            if area:
+                QApplication.sendEvent(area.viewport(), QWheelEvent(
+                    event.position(), event.globalPosition(), event.pixelDelta(),
+                    event.angleDelta(), event.buttons(), event.modifiers(), event.phase(),
+                    event.inverted()))
+            event.accept()
+            return True
+        return False

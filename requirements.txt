@@ -1,0 +1,17 @@
+# Core runtime dependencies
+PySide6
+google-genai
+openwakeword
+onnxruntime
+pyaudio
+numpy
+psutil
+pywin32
+comtypes
+pycaw
+Pillow
+mss
+
+# Optional integrations used by play_youtube and web_lookup
+ddgs
+yt-dlp

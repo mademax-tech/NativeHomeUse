@@ -1,0 +1,23 @@
+{
+  "voice": "Puck",
+  "model": "gemini-3.8-live",
+  "wake": "hey_jarvis",
+  "threshold": 0.5,
+  "silence": 8.0,
+  "search": false,
+  "barge": false,
+  "name": "",
+  "city": "",
+  "extra": "",
+  "position": "по центру",
+  "chat": true,
+  "theme": "Тёмная",
+  "accent": "Небо",
+  "opacity": 96,
+  "chat_height": 340,
+  "animations": true,
+  "lang": "Русский",
+  "errors": true,
+  "mic": "По умолчанию",
+  "speaker": "По умолчанию"
+}
