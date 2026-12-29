@@ -45,7 +45,7 @@ Optional PC mode uses screen frames and Windows automation. It can inspect the a
 - Create scenes from device commands and run them by voice or from the Home tab.
 - Schedule one-time or daily reminders and scene runs. A scene that is significantly overdue is reported rather than run late.
 
-Configure Home Assistant from the Home tab. HTTPS is required for non-local addresses; HTTP is accepted only for private or local addresses. The token is encrypted with Windows DPAPI and stored in `app/keys.json`.
+Configure Home Assistant from the Home tab. HTTPS is required for non-local addresses; HTTP is accepted only for private or local addresses. The token is encrypted with Windows DPAPI and stored in `%APPDATA%\NativeHomeUse\keys.json`.
 
 ### HUD and visualizations
 
@@ -99,13 +99,22 @@ The requirements file includes the optional DuckDuckGo and YouTube integrations.
 python -m pip install ddgs yt-dlp
 ```
 
-Set `GEMINI_API_KEY` in the environment, or launch the app and enter the key in its secure prompt or Settings. The key is protected with Windows DPAPI for the current Windows account. Run the app from the repository root:
+Create a Gemini API key in Google AI Studio as described below. You can paste it into the first-launch prompt or enter it in Settings. The app protects the key with Windows DPAPI for the current Windows account. Run the app from the repository root:
 
 ```powershell
 python app/main.py
 ```
 
 On first launch, openWakeWord may download the selected wake phrase model. Gemini Live and online features require internet access. Access to a specific Gemini model depends on the user's Google account and API quota.
+
+### Create a Gemini API key
+
+1. Open the [Gemini API keys page in Google AI Studio](https://aistudio.google.com/app/apikey) and sign in with your Google account.
+2. If this is your first time using the Gemini API, AI Studio may already have created a project and key for you. Copy the key from the page.
+3. Otherwise, select **Create API key** and follow the dialog to create a key for a project. Google documents this flow in its [Gemini API getting started guide](https://ai.google.dev/gemini-api/docs/get-started).
+4. Launch Native Home Use and paste the key into the first-run prompt. If the app is already configured, open **Settings**, paste the key in the Gemini key field, and select **Save**.
+
+Keep the key private. Native Home Use encrypts it with Windows DPAPI and stores it under `%APPDATA%\NativeHomeUse`; it is tied to the current Windows account. API access and usage limits depend on your Google account and project.
 
 ### Build a Windows app and installer
 
@@ -201,8 +210,8 @@ Tools are registered in `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/hom
 ## Data and privacy
 
 - Voice and requests are sent to the Gemini API. Weather, search, YouTube, Home Assistant, and widget images may also contact their respective online services.
-- Credentials are protected with Windows DPAPI and bound to the Windows user account/machine context. A copy of `app/keys.json` cannot be decrypted by another Windows account or computer.
-- Device catalogs, scenes, schedules, preferences, notes, and screenshots are stored locally. Notes and screenshots are currently stored under `%USERPROFILE%\Jarvis`.
+- Credentials are protected with Windows DPAPI and bound to the Windows user account/machine context. A copy of `%APPDATA%\NativeHomeUse\keys.json` cannot be decrypted by another Windows account or computer.
+- Device catalogs, scenes, schedules, preferences, notes, and screenshots are stored locally under `%APPDATA%\NativeHomeUse`.
 - PC mode can type, click, and operate desktop applications. Enable it when you want the assistant to control the current desktop.
 - The project is Windows-specific and is not currently cross-platform.
 
