@@ -11,7 +11,7 @@ Native Home Use's original application code is licensed under the MIT License in
 | openWakeWord Python package | 0.6.0 | Apache License 2.0. The package's `LICENSE` is included in the application bundle. |
 | Google Gen AI SDK | 3.12.0 | Apache License 2.0. |
 | ONNX Runtime | 1.32.0 | MIT License. |
-| TinyASR native library and ASR model | Native DLL is bundled; ASR/VAD model downloads are pinned to commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84` | Apache License 2.0 per the [upstream project](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84). The license text is included as `app/LICENSE-tinyasr.txt` in source and copied into the installer's `licenses` folder. The exact source revision used to build the bundled DLL is not recorded in the repository yet. |
+| TinyASR native library and ASR model | Upstream commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`; Rust 1.101.0, `x86_64-pc-windows-msvc` | Apache License 2.0 per the [upstream project](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84). `third_party/tinyasr/` contains the corresponding source snapshot. Its manifest adds `cdylib` alongside upstream crate types to create the DLL; no Rust source files are modified. `app/LICENSE-tinyasr.txt` is copied to the installer's `licenses` folder. |
 | NumPy | 2.6.0 | BSD-3-Clause, 0BSD, MIT, and CC0 notices for included portions; see the NumPy license files shipped with the application. |
 | psutil | 7.2.2 | BSD-3-Clause. |
 | PyAudio | 0.2.14 | MIT License. |
@@ -29,7 +29,7 @@ Transitive Python packages may carry additional notices. Where collected by PyIn
 
 Text mode uses the TinyASR native library for local speech recognition. On first use, `app/stt.py` downloads `en-ru-uk.tzf` and `silero_vad.onnx` from the pinned TinyASR commit above, checks the compressed downloads against SHA-256 digests, and stores the extracted files under `%APPDATA%\NativeHomeUse\stt`. The model files are runtime downloads and are intentionally excluded from Git and from the installer. The upstream TinyASR project states that its library and model files are Apache-2.0; it also identifies Silero VAD as MIT-licensed. See the [TinyASR license and model notes](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84).
 
-The application bundles `app/tinyasr.dll` and copies this license notice into the installed `licenses` folder. The DLL's source build revision is currently not pinned in the repository; record and verify its provenance before preparing a public binary release.
+The application bundles `app/tinyasr.dll`. Its SHA-256 is `7d734472dfb9c05e7970c0e2b0caf0171e979de20208bb76c9dc3c12a0f5d85d`. The Windows DLL was built from the source snapshot in `third_party/tinyasr/`; `build-tinyasr.ps1` reproduces it with Rust 1.101.0 and the MSVC target.
 
 ## Wake-word models
 
@@ -41,7 +41,7 @@ The application uses Qt through PySide6 and ships Qt runtime libraries as separa
 
 ## Build tools
 
-PyInstaller 6.22.3 is distributed under GPL-2.0-or-later with an exception for generated application bundles; see the [PyInstaller license](https://github.com/pyinstaller/pyinstaller/blob/develop/doc/license.rst). Inno Setup 6.6.1 is used to produce the installer. Its publisher asks commercial users of the compiler to obtain a commercial license; deploying an already-built installer is not counted as use of the compiler. See [Inno Setup's license information](https://jrsoftware.org/isinfo.php).
+PyInstaller 6.22.3 is distributed under GPL-2.0-or-later with an exception for generated application bundles; see the [PyInstaller license](https://github.com/pyinstaller/pyinstaller/blob/develop/doc/license.rst). Inno Setup 7.1.1 produced the 1.0.6 installer. Its publisher requests that commercial users purchase a license; deploying an already-built installer is not counted as use of the compiler. Check the publisher's current [license and purchase information](https://jrsoftware.org/inno-setup/purchase) for your distribution context.
 
 ## Project assets
 

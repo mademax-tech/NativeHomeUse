@@ -27,12 +27,20 @@ if ($LASTEXITCODE -ne 0) { throw "Installing build dependencies failed." }
     app/main.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed. See the build output above." }
 
-# The app does not use Qt Virtual Keyboard; do not redistribute its GPL-only runtime.
-$unusedVirtualKeyboard = @(
+# These Qt add-on modules are not used by the app. Keep GPL-only Virtual Keyboard
+# and unrelated PDF/QML runtimes out of the package.
+$unusedQtFiles = @(
     ".\dist\NativeHomeUse\_internal\PySide6\Qt6VirtualKeyboard.dll",
-    ".\dist\NativeHomeUse\_internal\PySide6\plugins\platforminputcontexts\qtvirtualkeyboardplugin.dll"
+    ".\dist\NativeHomeUse\_internal\PySide6\plugins\platforminputcontexts\qtvirtualkeyboardplugin.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\Qt6Pdf.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\plugins\imageformats\qpdf.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\Qt6Qml.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\Qt6QmlMeta.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\Qt6QmlModels.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\Qt6QmlWorkerScript.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\Qt6Quick.dll"
 )
-foreach ($file in $unusedVirtualKeyboard) {
+foreach ($file in $unusedQtFiles) {
     if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
 }
 

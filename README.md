@@ -130,7 +130,9 @@ On a Windows build machine with Python 3.11 or newer, run:
 powershell -ExecutionPolicy Bypass -File .\build-windows.ps1
 ```
 
-This creates the portable app folder at `dist/NativeHomeUse/`. To create a standard Windows installer, install [Inno Setup](https://jrsoftware.org/isinfo.php), open `installer/NativeHomeUse.iss`, and compile it. The installer creates Start Menu shortcuts and can add a desktop shortcut. The app also has a “Launch with Windows” option in Settings; it uses the current Windows account and does not require administrator access.
+To rebuild the bundled TinyASR DLL from the vendored upstream source first, install Rust 1.101.0 with the `x86_64-pc-windows-msvc` target and Visual Studio C++ build tools, then run `powershell -ExecutionPolicy Bypass -File .\build-tinyasr.ps1`. The native source snapshot and build details are in `third_party/tinyasr/`.
+
+The PyInstaller command creates the portable app folder at `dist/NativeHomeUse/`. To create a standard Windows installer, install [Inno Setup](https://jrsoftware.org/isinfo.php), open `installer/NativeHomeUse.iss`, and compile it. The installer creates Start Menu shortcuts and can add a desktop shortcut. The app also has a “Launch with Windows” option in Settings; it uses the current Windows account and does not require administrator access.
 
 Settings and encrypted API keys are stored in `%APPDATA%\NativeHomeUse`, so they remain writable after installation and survive app updates. Existing config files next to the source modules are copied to this folder on first launch.
 
@@ -252,4 +254,4 @@ The root `.gitignore` excludes local settings, keys, virtual environments, cache
 
 ## Licensing and third-party software
 
-The original Native Home Use source code is licensed under MIT. Third-party dependencies have their own licenses and notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the installed app's licenses folder. This project does not grant rights to third-party services, APIs, or downloaded model files. In particular, openWakeWord's pretrained wake-word models have separate CC BY-NC-SA 4.0 terms, which include a noncommercial condition. Review those terms before using the models in a commercial context. The application uses Qt/PySide6 and pynput under LGPL terms; the corresponding license text is provided in licenses/LGPL-3.0.txt.
+The original Native Home Use source code is licensed under MIT. Third-party dependencies have their own licenses and notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the installed app's licenses folder. This project does not grant rights to third-party services, APIs, or downloaded model files. In particular, openWakeWord's pretrained wake-word models have separate CC BY-NC-SA 4.0 terms, which include a noncommercial condition. Review those terms before using the models in a commercial context. The application uses Qt/PySide6 and pynput under LGPL terms; the corresponding license text is provided in licenses/LGPL-3.0.txt. For Windows binary releases, attach the matching `NativeHomeUse-<version>-lgpl-sources.zip` archive to the same GitHub Release as the installer; see [the source offer](licenses/LGPL-SOURCE-OFFER.md).

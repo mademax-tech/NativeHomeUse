@@ -1,5 +1,5 @@
 #define AppName "Native Home Use"
-#define AppVersion "1.0.5"
+#define AppVersion "1.0.6"
 #define AppPublisher "Native Home Use"
 #define AppExeName "NativeHomeUse.exe"
 
@@ -30,6 +30,7 @@ Source: "..\LICENSE"; DestDir: "{app}\licenses"; DestName: "LICENSE-MIT.txt"; Fl
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\licenses\LGPL-3.0.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\app\LICENSE-tinyasr.txt"; DestDir: "{app}\licenses"; DestName: "TinyASR-LICENSE.txt"; Flags: ignoreversion
+Source: "..\licenses\LGPL-SOURCE-OFFER.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Native Home Use"; Filename: "{app}\{#AppExeName}"
