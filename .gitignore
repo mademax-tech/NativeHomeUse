@@ -28,9 +28,11 @@ jarvis_config.json
 *.log
 logs/
 /wakeword/
+/stt/
 screenshots/
 !assets/screenshots/
 !assets/screenshots/**
+*.part
 build/
 dist/
 *.spec

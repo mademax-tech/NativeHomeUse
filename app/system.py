@@ -1,5 +1,6 @@
 """Понятные ошибки, выбор аудиоустройств и язык."""
 import pyaudio
+import providers
 import settings
 
 ERRORS = [("quota", "Кончилась квота Gemini. Подождите или проверьте лимиты на ai.dev/rate-limit."),
@@ -13,6 +14,8 @@ LANGS = {"English": "английском", "Русский": "русском", 
 
 
 def explain(error):
+    if isinstance(error, providers.Problem):
+        return str(error)[:400]
     low = str(error).lower()
     return next((text for key, text in ERRORS if key in low), f"Что-то пошло не так: {error}"[:300])
 

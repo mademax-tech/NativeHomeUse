@@ -1040,16 +1040,12 @@ async def run_live(client, audio, vad, tool_pool):
 
 def main():
     global client
-    if not API_KEY:
-        raise RuntimeError(
-            "Не найден GEMINI_API_KEY! Проверь переменные окружения PyCharm."
-        )
-
     print("=" * 48)
     print("             NATIVE HOME USE")
     print("=" * 48)
 
-    client = genai.Client(api_key=API_KEY, http_options={"api_version": "v1beta"})
+    if API_KEY:        # без ключа работают текстовые модели других провайдеров
+        client = genai.Client(api_key=API_KEY, http_options={"api_version": "v1beta"})
     audio = pyaudio.PyAudio()
     # pycaw работает через COM, его нужно инициализировать в потоке инструментов
     tool_pool = ThreadPoolExecutor(max_workers=1, initializer=comtypes.CoInitialize)

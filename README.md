@@ -1,6 +1,6 @@
 # Native Home Use
 
-Native Home Use is a Windows voice assistant and always-on-top home HUD. It combines Gemini Live conversations, Windows control, Home Assistant integration, scenes and schedules, and a visual interface with chat, cards, and widgets.
+Native Home Use is a Windows voice assistant and always-on-top home HUD. It combines Gemini Live and configurable text-model conversations, Windows control, Home Assistant integration, scenes and schedules, and a visual interface with chat, cards, and widgets.
 
 The application and interface are named **Native Home Use**. The default wake phrase is still **“Hey Jarvis”** because it is provided by a separate openWakeWord model. You can change it in Settings; the new model is loaded after restart.
 
@@ -18,8 +18,11 @@ The application and interface are named **Native Home Use**. The default wake ph
 
 ### Voice, chat, and Gemini
 
-- Listen for a configurable wake phrase with openWakeWord and detect speech with VAD.
-- Use Gemini Live with selectable model, voice, language, microphone, and audio output device.
+- **Gemini Live mode:** converse by voice with Gemini Live; choose model, voice, language, microphone, and speaker.
+- **Text model mode:** speak using local TinyASR transcription, or type into the HUD. The app can connect to Gemini, OpenAI, OpenRouter, Groq, DeepSeek, local Ollama, local LM Studio, or a custom OpenAI-compatible API.
+- In text mode, the assistant can use the same desktop, Home Assistant, scene, schedule, and widget tools. Screen frames can be sent to a selected model when PC mode is active and the provider accepts images.
+- Choose recognition language (English, Russian, or Ukrainian) and output through Windows SAPI, Fish Audio, or no voice.
+- Text mode downloads the TinyASR English/Russian/Ukrainian model and VAD file on first use, verifies their SHA-256 digests, then performs speech recognition locally.
 - Send typed messages from the HUD or speak to the assistant; model responses can be heard and displayed in chat bubbles.
 - Configure the silence timeout and voice interruption (headphones are recommended for interruption).
 - Optionally enable Google Search grounding. It is off by default and may use API quota.
@@ -78,6 +81,9 @@ The HUD is excluded from Windows screen capture by default. In Settings, toggle 
 - UI: PySide6 and Qt SVG.
 - Voice model: Google Gen AI Python SDK (`google-genai`), Gemini API, and the configured Gemini Live model.
 - Audio and wake word: `pyaudio`, `openwakeword`, `onnxruntime`, and `numpy`.
+- Text-mode speech recognition: the TinyASR native DLL (Apache-2.0) with a downloaded multilingual model and Silero VAD model; audio is processed locally.
+- Text-model HTTP requests use Python's standard library and OpenAI-compatible chat completions; no extra Python SDK is required for these providers.
+- Speech output: Windows SAPI through `pywin32`, or Fish Audio's remote HTTP API.
 - Windows integration: `pywin32`, `comtypes`, `pycaw`, `pynput`, and `uiautomation`.
 - System information and images: `psutil`, `Pillow`, and `mss`.
 - Optional search and YouTube tools import `ddgs` and `yt-dlp` when called.
@@ -99,13 +105,13 @@ The requirements file includes the optional DuckDuckGo and YouTube integrations.
 python -m pip install ddgs yt-dlp
 ```
 
-Create a Gemini API key in Google AI Studio as described below. You can paste it into the first-launch prompt or enter it in Settings. The app protects the key with Windows DPAPI for the current Windows account. Run the app from the repository root:
+For Gemini Live, create a Gemini API key in Google AI Studio as described below. In text mode, select a provider and model in Settings; cloud providers need their own API key, while Ollama and LM Studio can use a local server. Keys are protected with Windows DPAPI for the current Windows account. Run the app from the repository root:
 
 ```powershell
 python app/main.py
 ```
 
-On first launch, openWakeWord may download the selected wake phrase model. Gemini Live and online features require internet access. Access to a specific Gemini model depends on the user's Google account and API quota.
+On first launch, openWakeWord may download the selected wake phrase model. Text mode downloads its TinyASR and VAD model files when first used. Gemini Live and other online features require internet access. Access and quotas depend on the selected provider and account.
 
 ### Create a Gemini API key
 
@@ -130,7 +136,7 @@ Settings and encrypted API keys are stored in `%APPDATA%\NativeHomeUse`, so they
 
 ## Runtime architecture
 
-`app/main.py` creates the Qt application and HUD, loads settings, registers tools, and starts the assistant loop and global-hotkey listener in background threads. Audio flows through PyAudio and openWakeWord/VAD; the active session connects to Gemini Live through `google-genai`. Tool calls run through an executor, and UI updates travel over a Qt signal bus. `app/safety.py` adds confirmation checks for selected destructive actions and a tool wait limit. `app/system.py` applies the selected audio devices and language.
+`app/main.py` creates the Qt application and HUD, loads settings, registers tools, and starts the assistant loop and global-hotkey listener in background threads. Gemini Live mode connects through `google-genai`. Text mode captures audio with PyAudio, transcribes it locally through the TinyASR C API, and sends recognized turns to the selected OpenAI-compatible provider using `urllib`; the provider can return tool calls handled by the same application tools. Text-mode speech can use Windows SAPI or streamed Fish Audio output. Tool calls run through an executor, and UI updates travel over a Qt signal bus. `app/safety.py` adds confirmation checks for selected destructive actions and a tool wait limit. `app/system.py` applies the selected audio devices and language.
 
 The Home tab combines `home.Dashboard` in `app/home.py` for the device catalog and Home Assistant with `plans.House` in `app/plans.py` for scenes and schedules. Scenes use the same device command handler as direct assistant calls. `app/glass.py` captures the desktop with MSS on a background thread and draws a downsampled, blurred image behind the panels.
 
@@ -144,7 +150,7 @@ Most user preferences are stored in `%APPDATA%\NativeHomeUse\settings.json`:
 - Appearance: `theme`, `accent`, `opacity`, `chat_height`, `animations`, and `position`; `pos` stores the manually dragged screen position.
 - Behavior: `errors` controls error display, `autostart` controls Windows startup, and `chat` is retained as a UI preference.
 
-The wake threshold is stored as a fraction from 0.20 to 0.90; silence is measured in seconds. Changing the wake phrase requires a restart. The model field is editable, so an unsupported model name can cause a connection error.
+The wake threshold is stored as a fraction from 0.20 to 0.90; silence is measured in seconds. Changing the wake phrase requires a restart. Text mode stores the selected engine and provider, custom API base URLs, model IDs, ASR language, TTS engine, Fish Audio voice, and Fish Audio model. API keys are stored separately in encrypted `keys.json`. The model fields are editable, so unsupported model names or endpoint URLs can cause connection errors.
 
 `%APPDATA%\NativeHomeUse\home.json` stores the Home Assistant URL and device catalog. `keys.json` stores protected credentials. `plans.json` stores the `scenes` mapping, `schedule` list, and scene icons. Notes and screenshots are stored in `%APPDATA%\NativeHomeUse` and its `screenshots` subfolder.
 
@@ -168,7 +174,11 @@ NativeHomeUse/
 | `app/hands.py` | Screen frames and mouse/keyboard automation for PC mode. |
 | `app/home.py` | Home Assistant API, device catalog, command execution, and device dashboard. |
 | `app/plans.py` | Scenes, schedules, Home tab editors, and assistant tools. |
-| `app/settings.py` | Settings loading, saving, and UI. |
+| `app/settings.py` | Settings loading, saving, and UI, including engine/provider, ASR, and TTS options. |
+| `app/providers.py` | OpenAI-compatible API requests, provider configuration, model listing, and tool schemas. |
+| `app/textmode.py` | Text-model conversation loop, local speech capture, tool calls, and speech output. |
+| `app/stt.py` | TinyASR loading and verified on-demand ASR/VAD model downloads. |
+| `app/fish.py` | Streaming Fish Audio text-to-speech API client. |
 | `app/keys.py` | Windows DPAPI credential protection and retrieval. |
 | `app/safety.py` | Confirmation checks for selected destructive actions and tool wait limit. |
 | `app/system.py` | Audio device selection and user-facing error explanations. |
@@ -209,7 +219,9 @@ Tools are registered in `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/hom
 
 ## Data and privacy
 
-- Voice and requests are sent to the Gemini API. Weather, search, YouTube, Home Assistant, and widget images may also contact their respective online services.
+- Gemini Live sends audio and conversation data to Google's Gemini API. In text mode, microphone audio is transcribed locally by TinyASR; recognized text and conversation context are sent to the selected text-model provider. If PC mode is active, screen frames may also be sent to that provider when image input is supported.
+- Fish Audio sends response text to Fish Audio for speech synthesis. Windows SAPI speech is generated locally. Weather, search, YouTube, Home Assistant, and widget images may also contact their respective online services.
+- Local Ollama and LM Studio options send model requests to the configured local endpoint. A custom endpoint may be remote; check its address and privacy terms before use.
 - Credentials are protected with Windows DPAPI and bound to the Windows user account/machine context. A copy of `%APPDATA%\NativeHomeUse\keys.json` cannot be decrypted by another Windows account or computer.
 - Device catalogs, scenes, schedules, preferences, notes, and screenshots are stored locally under `%APPDATA%\NativeHomeUse`.
 - PC mode can type, click, and operate desktop applications. Enable it when you want the assistant to control the current desktop.
@@ -221,7 +233,8 @@ Tools are registered in `app/jarvis.py`, `app/main.py`, `app/hands.py`, `app/hom
 - Experimental “Show HUD in screenshots” can cause a stale or frozen Glass backdrop while Windows screen capture is allowed. Disable the setting to restore the normal live glass behavior.
 - The Home Assistant catalog must be configured for each installation.
 - The default wake phrase is “Hey Jarvis”; support for other phrases depends on the available openWakeWord model.
-- Gemini model availability and API quotas depend on the user's Google account.
+- Text mode requires the ASR model files on first use. Their download needs internet access; speech recognition after download runs locally.
+- Gemini model availability and API quotas depend on the user's Google account. Other hosted model and Fish Audio services have their own account, availability, and usage terms.
 
 ## Configuration templates and Git
 
@@ -235,7 +248,7 @@ English is the default interface and response language for a fresh install. The 
 
 To use a template, copy it into `%APPDATA%\NativeHomeUse` without the `.example` suffix (`settings.json`, `home.json`, or `plans.json`) and customize it. The app can also run without these files and creates them when needed. There is no `keys.json` template: enter the Gemini key in the app or set `GEMINI_API_KEY`; enter the Home Assistant token in the UI. Do not commit secrets.
 
-The root `.gitignore` excludes local settings, keys, virtual environments, caches, logs, and screenshots. Before committing, check `git status` to make sure no tokens, private IP addresses, or personal settings are included.
+The root `.gitignore` excludes local settings, keys, virtual environments, caches, logs, runtime wake-word/ASR model downloads, partial downloads, and user screenshots while keeping the sample screenshots in `assets/screenshots/`. Before committing, check `git status` to make sure no tokens, private IP addresses, model data, or personal settings are included.
 
 ## Licensing and third-party software
 

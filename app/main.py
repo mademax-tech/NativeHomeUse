@@ -34,6 +34,8 @@ import widgets
 import plans
 import system
 import i18n
+import providers
+import textmode
 from PySide6.QtCore import Qt, QObject, Signal, QTimer, QRect, QRectF, QPointF, QVariantAnimation, QEasingCurve
 from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient, QShortcut, QKeySequence, QIcon
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
@@ -190,9 +192,26 @@ def chime():
 original_run_live = jarvis.run_live
 
 
-async def run_live(*args):
+def run_text(audio, vad):
+    mic = jarvis.open_microphone(audio, textmode.CHUNK)
+    stop.clear()
+    ui["in_dialog"] = True
+    host = SimpleNamespace(emit=emit, inbox=inbox, stop=stop, ui=ui, feed=hands.feed,
+                           speaker=lambda: Speaker(jarvis.open_speaker(audio)))
     try:
-        await original_run_live(*args)
+        textmode.Chat(jarvis, host).run(Mic(mic), vad)
+    finally:
+        mic.close()
+
+
+async def run_live(client, audio, vad, tool_pool):
+    try:
+        if settings.values.get("engine", "live") == "text":
+            await asyncio.to_thread(run_text, audio, vad)
+        elif providers.missing():
+            raise providers.Problem(providers.missing())
+        else:
+            await original_run_live(client, audio, vad, tool_pool)
     except Exception as error:
         if ui.get("speak"):                       # Gemini недоступен: читает Windows
             say_locally(ui.pop("speak"))
@@ -821,6 +840,9 @@ class HUD(QWidget):
             self.fit()
         elif kind == "turn":
             self.open_turn = False
+        elif kind == "partial":          # черновик распознавания в строке состояния
+            if data:
+                i18n.set_text(self.status, data if len(data) <= 40 else "…" + data[-39:])
         elif kind == "weather":
             city, big, info = data
             # Weather already has a dedicated HUD card; remove any generic
@@ -1016,6 +1038,9 @@ if __name__ == "__main__":
     hud.set_capture_visibility(settings.values.get("capture_allowed", False))
     hud.show()
     bus.event.connect(ghost.on_event)
+    if providers.missing():          # первый запуск: не требуем ключ, а открываем настройки
+        hud.toggle_settings()
+        hud.on_event("card", ("НАСТРОЙКА", providers.missing()))
     threading.Thread(target=hotkey, daemon=True).start()
     threading.Thread(target=core, daemon=True).start()
     sys.exit(app.exec())

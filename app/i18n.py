@@ -12,6 +12,29 @@ import settings
 ORIG = Qt.UserRole + 1
 TABLE = """
 Чат|Чат|Chat
+МОДЕЛЬ|МОДЕЛЬ|MODEL
+Режим|Режим|Mode
+Gemini Live (голос в голос)|Gemini Live (голос у голос)|Gemini Live (speech to speech)
+Текстовая модель|Текстова модель|Text model
+Провайдер|Провайдер|Provider
+Адрес API|Адреса API|API address
+Ключ API|Ключ API|API key
+Модель текста|Модель тексту|Text model name
+Обновить список моделей|Оновити список моделей|Refresh model list
+Язык распознавания|Мова розпізнавання|Recognition language
+Как язык интерфейса|Як мова інтерфейсу|Same as interface
+Озвучка|Озвучення|Voice output
+Голос Windows|Голос Windows|Windows voice
+Без озвучки|Без озвучення|No voice
+Ключ Fish Audio|Ключ Fish Audio|Fish Audio key
+Голос Fish Audio|Голос Fish Audio|Fish Audio voice
+Модель Fish Audio|Модель Fish Audio|Fish Audio model
+ID голоса с fish.audio|ID голосу з fish.audio|Voice ID from fish.audio
+ОЗВУЧКА|ОЗВУЧЕННЯ|VOICE OUTPUT
+Загружаю список моделей…|Завантажую список моделей…|Loading model list…
+Скачиваю модель распознавания…|Завантажую модель розпізнавання…|Downloading speech model…
+НАСТРОЙКА|НАЛАШТУВАННЯ|SETUP
+РАСПОЗНАВАНИЕ|РОЗПІЗНАВАННЯ|SPEECH RECOGNITION
 Дом|Дім|Home
 Устройства|Пристрої|Devices
 Сценарии|Сценарії|Scenes
@@ -118,7 +141,8 @@ TABLE = """
 """
 WORDS = {line.split("|")[0]: line.split("|")[1:] for line in TABLE.strip().splitlines()}
 # надписи с изменяющейся частью переводим по началу
-PARTS = """Шагов: |Кроків: |Steps: 
+PARTS = """Моделей: |Моделей: |Models: 
+Шагов: |Кроків: |Steps: 
 Непрозрачность: |Непрозорість: |Opacity: 
 Высота чата: до |Висота чату: до |Chat height: up to 
 Строгость фразы: |Суворість фрази: |Wake strictness: 

@@ -1,5 +1,5 @@
 """Ключи хранятся зашифрованными для вашей учётной записи Windows."""
-import base64, json, os, sys
+import base64, json, os
 from pathlib import Path
 
 import win32crypt
@@ -31,16 +31,9 @@ def put(name, value):
 
 
 def ensure():
-    """Вызывается до import jarvis: ему ключ нужен сразу."""
+    """Вызывается до import jarvis. Ключ необязателен: можно работать с другим провайдером."""
     key = get("gemini") or os.getenv("GEMINI_API_KEY")
-    if not key:
-        from PySide6.QtWidgets import QApplication, QInputDialog, QLineEdit
-        app = QApplication.instance() or QApplication(sys.argv)
-        key, ok = QInputDialog.getText(None, "Welcome to Native Home Use",
-                                       "Enter your Gemini API key to continue:",
-                                       QLineEdit.Password)
-        key = key.strip()
-        if not (ok and key):
-            sys.exit()
-        put("gemini", key)
-    os.environ["GEMINI_API_KEY"] = key
+    if key:
+        if not get("gemini"):
+            put("gemini", key)
+        os.environ["GEMINI_API_KEY"] = key

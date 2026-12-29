@@ -29,6 +29,7 @@ Source: "..\dist\NativeHomeUse\*"; DestDir: "{app}"; Flags: ignoreversion recurs
 Source: "..\LICENSE"; DestDir: "{app}\licenses"; DestName: "LICENSE-MIT.txt"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\licenses\LGPL-3.0.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\app\LICENSE-tinyasr.txt"; DestDir: "{app}\licenses"; DestName: "TinyASR-LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Native Home Use"; Filename: "{app}\{#AppExeName}"

@@ -1,5 +1,5 @@
 """Настройки Джарвиса: вкладка в HUD и файл settings.json."""
-import json, os
+import json, os, threading
 from pathlib import Path
 
 import keys
@@ -7,7 +7,7 @@ import store
 from paths import user_file
 from google import genai
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout, QLabel,
                                QHBoxLayout, QLineEdit, QPlainTextEdit, QPushButton, QSlider, QWidget)
 
@@ -25,7 +25,9 @@ def load(jarvis):
                   name="", city="Киев", extra="", position=POSITIONS[0], chat=True,
                   theme="Тёмная", accent="Небо", opacity=96, chat_height=340, animations=True,
                   capture_allowed=False, lang="English", errors=True,
-                  mic="По умолчанию", speaker="По умолчанию", autostart=False)
+                  mic="По умолчанию", speaker="По умолчанию", autostart=False,
+                  engine="live", provider="gemini", text_models={}, base_urls={},
+                  stt_lang="", tts_engine="windows", fish_voice="", fish_model="s2.1-pro-free")
     values.update(store.read_json(PATH))
 
 
@@ -74,7 +76,16 @@ def place(window):
     window.setGeometry(x, y, 540, screen.bottom() - y)
 
 
+ENGINES = {"live": "Gemini Live (голос в голос)", "text": "Текстовая модель"}
+STT_LANGS = {"": "Как язык интерфейса", "ru": "Русский", "uk": "Українська", "en": "English"}
+
+
+TTS = {"windows": "Голос Windows", "fish": "Fish Audio", "off": "Без озвучки"}
+
+
 class Pane(QWidget):
+    models_ready = Signal(str, object, str)     # провайдер, список, ошибка
+
     def __init__(self, jarvis, window):
         super().__init__()
         self.jarvis, self.window_ = jarvis, window
@@ -164,6 +175,31 @@ class Pane(QWidget):
         form.addRow(self.autostart)
         self.name, self.city = QLineEdit(values["name"]), QLineEdit(values["city"])
         self.voice = combo(VOICES, values["voice"])
+        import providers
+        self.providers = providers
+
+        def keyed(items, current):
+            box = combo([], "")
+            for ident, title in items.items():
+                box.addItem(title, ident)
+            box.setCurrentIndex(max(0, box.findData(current)))
+            return box
+
+        self.engine = keyed(ENGINES, values["engine"])
+        self.provider = keyed({k: v[0] for k, v in providers.PROVIDERS.items()}, values["provider"])
+        self.url = QLineEdit()
+        self.text_model = combo([], "", True)
+        self.refresh_button = QPushButton("Обновить список моделей")
+        self.refresh_button.setObjectName("chip")
+        self.refresh_button.clicked.connect(self.load_models)
+        self.models_ready.connect(self.show_models)
+        self.stt_lang = keyed(STT_LANGS, values["stt_lang"])
+        import fish
+        self.tts = keyed(TTS, values["tts_engine"])
+        self.fish_key = QLineEdit(placeholderText="оставьте пустым, чтобы не менять")
+        self.fish_key.setEchoMode(QLineEdit.Password)
+        self.fish_voice = QLineEdit(values["fish_voice"], placeholderText="ID голоса с fish.audio")
+        self.fish_model = combo(fish.MODELS, values["fish_model"], True)
         self.model = combo(["gemini-3.8-live", "gemini-3.1-flash-live-preview"],
                            values["model"], True)
         self.wake = combo(WAKEWORDS, values["wake"])
@@ -177,7 +213,18 @@ class Pane(QWidget):
         self.position = combo(POSITIONS, values["position"])
         self.key = QLineEdit(placeholderText="оставьте пустым, чтобы не менять")
         self.key.setEchoMode(QLineEdit.Password)
-        for title, widget in (("Ключ Gemini", self.key), ("Ваше имя", self.name), ("Город", self.city),
+        section("МОДЕЛЬ")
+        for title, widget in (("Режим", self.engine), ("Провайдер", self.provider),
+                              ("Адрес API", self.url), ("Ключ API", self.key),
+                              ("Модель текста", self.text_model)):
+            form.addRow(title, widget)
+        form.addRow(self.refresh_button)
+        form.addRow("Язык распознавания", self.stt_lang)
+        for title, widget in (("Озвучка", self.tts), ("Ключ Fish Audio", self.fish_key),
+                              ("Голос Fish Audio", self.fish_voice),
+                              ("Модель Fish Audio", self.fish_model)):
+            form.addRow(title, widget)
+        for title, widget in (("Ваше имя", self.name), ("Город", self.city),
                               ("Голос", self.voice), ("Модель", self.model),
                               ("Фраза (после перезапуска)", self.wake),
                               ("Где панель", self.position)):
@@ -203,7 +250,55 @@ class Pane(QWidget):
         button.clicked.connect(self.commit)
         form.addRow(button)
         self.note = QLabel("")
+        self.note.setWordWrap(True)
         form.addRow(self.note)
+        self.form = form
+        self.engine.currentIndexChanged.connect(lambda _: self.show_rows())
+        self.provider.currentIndexChanged.connect(lambda _: self.pick_provider())
+        self.tts.currentIndexChanged.connect(lambda _: self.show_rows())
+        self.pick_provider()
+
+    def pick_provider(self):
+        name = self.provider.currentData()
+        self.url.setText(values["base_urls"].get(name) or self.providers.PROVIDERS[name][1])
+        self.text_model.clear()
+        self.text_model.setCurrentText(values["text_models"].get(name, ""))
+        self.key.clear()
+        self.show_rows()
+
+    def show_rows(self):
+        text = self.engine.currentData() == "text"
+        for widget in (self.provider, self.url, self.text_model, self.refresh_button,
+                       self.stt_lang, self.tts):
+            self.form.setRowVisible(widget, text)
+        for widget in (self.fish_key, self.fish_voice, self.fish_model):
+            self.form.setRowVisible(widget, text and self.tts.currentData() == "fish")
+        for widget in (self.voice, self.model, self.search, self.barge):
+            self.form.setRowVisible(widget, not text)
+
+    def load_models(self):
+        name = self.provider.currentData()
+        url = self.url.text().strip()
+        key = self.key.text().strip() or keys.get(name)
+        i18n.set_text(self.note, "Загружаю список моделей…")
+
+        def work():
+            try:
+                self.models_ready.emit(name, self.providers.list_models(url, key), "")
+            except Exception as error:
+                self.models_ready.emit(name, [], str(error))
+        threading.Thread(target=work, daemon=True).start()
+
+    def show_models(self, name, models, error):
+        if name != self.provider.currentData():
+            return                      # пока грузили, выбрали другого провайдера
+        current = self.text_model.currentText()
+        if models:
+            self.text_model.clear()
+            self.text_model.addItems(models)
+            self.text_model.setCurrentText(current)
+            self.text_model.showPopup()
+        i18n.set_text(self.note, error or f"Моделей: {len(models)}")
 
     def set_capture(self, allowed, preview):
         self.window_.set_capture_visibility(allowed)
@@ -247,19 +342,32 @@ class Pane(QWidget):
             lang=self.lang.currentText(), wake=self.wake.currentText(), position=i18n.original(self.position),
             threshold=self.threshold.value() / 100, silence=float(self.silence.value()),
             search=self.search.isChecked(), barge=self.barge.isChecked(),
-            extra=self.extra.toPlainText().strip())
+            extra=self.extra.toPlainText().strip(),
+            engine=self.engine.currentData(), provider=self.provider.currentData(),
+            stt_lang=self.stt_lang.currentData(), tts_engine=self.tts.currentData(), fish_voice=self.fish_voice.text().strip(),
+            fish_model=self.fish_model.currentText().strip())
+        name = self.provider.currentData()
+        values["text_models"] = {**values["text_models"], name: self.text_model.currentText().strip()}
+        url = self.url.text().strip()
+        custom = url if url != self.providers.PROVIDERS[name][1] else ""
+        values["base_urls"] = {**values["base_urls"], name: custom}
         try:
             save()
         except OSError as error:
             i18n.set_text(self.note, f"Не сохранилось: {error}")
             return
+        if self.fish_key.text().strip():
+            keys.put("fish", self.fish_key.text().strip())
+            self.fish_key.clear()
         key = self.key.text().strip()
+        target = name if values["engine"] == "text" else "gemini"
         if key:
-            keys.put("gemini", key)
+            keys.put(target, key)
+            self.key.clear()
+        if key and target == "gemini":
             self.jarvis.API_KEY = key
             os.environ["GEMINI_API_KEY"] = key
             self.jarvis.client = genai.Client(api_key=key, http_options={"api_version": "v1beta"})
-            self.key.clear()
         apply(self.jarvis)
         place(self.window_)
         i18n.set_text(self.note, "Сохранено и останется после перезапуска.")

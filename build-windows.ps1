@@ -17,6 +17,7 @@ if ($LASTEXITCODE -ne 0) { throw "Installing build dependencies failed." }
     --name NativeHomeUse `
     --icon assets/nativehomeuse.ico `
     --add-data "assets/nativehomeuse.ico;assets" `
+    --add-binary "app/tinyasr.dll;." `
     --collect-all openwakeword `
     --collect-all onnxruntime `
     --collect-all google.genai `

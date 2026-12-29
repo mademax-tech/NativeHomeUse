@@ -4,13 +4,14 @@ Native Home Use's original application code is licensed under the MIT License in
 
 ## Components in the Windows build
 
-| Component | Version in build 1.0.5 | License / notice |
+| Component | Version / pinned source | License / notice |
 | --- | --- | --- |
 | PySide6 and Shiboken6 | 6.12.1 | LGPL-3.0-only is the selected open-source license for the Qt runtime in this application. The full text is in `licenses/LGPL-3.0.txt`. Qt also offers these packages under GPL and commercial terms. |
 | pynput | 1.8.2 | LGPLv3. The full text is in `licenses/LGPL-3.0.txt`. |
 | openWakeWord Python package | 0.6.0 | Apache License 2.0. The package's `LICENSE` is included in the application bundle. |
 | Google Gen AI SDK | 3.12.0 | Apache License 2.0. |
 | ONNX Runtime | 1.32.0 | MIT License. |
+| TinyASR native library and ASR model | Native DLL is bundled; ASR/VAD model downloads are pinned to commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84` | Apache License 2.0 per the [upstream project](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84). The license text is included as `app/LICENSE-tinyasr.txt` in source and copied into the installer's `licenses` folder. The exact source revision used to build the bundled DLL is not recorded in the repository yet. |
 | NumPy | 2.6.0 | BSD-3-Clause, 0BSD, MIT, and CC0 notices for included portions; see the NumPy license files shipped with the application. |
 | psutil | 7.2.2 | BSD-3-Clause. |
 | PyAudio | 0.2.14 | MIT License. |
@@ -23,6 +24,12 @@ Native Home Use's original application code is licensed under the MIT License in
 | yt-dlp | 2026.12.12 | The Unlicense. |
 
 Transitive Python packages may carry additional notices. Where collected by PyInstaller, their license files are retained in the corresponding `*_dist-info/licenses` directory in the installed application.
+
+## Text-mode speech recognition
+
+Text mode uses the TinyASR native library for local speech recognition. On first use, `app/stt.py` downloads `en-ru-uk.tzf` and `silero_vad.onnx` from the pinned TinyASR commit above, checks the compressed downloads against SHA-256 digests, and stores the extracted files under `%APPDATA%\NativeHomeUse\stt`. The model files are runtime downloads and are intentionally excluded from Git and from the installer. The upstream TinyASR project states that its library and model files are Apache-2.0; it also identifies Silero VAD as MIT-licensed. See the [TinyASR license and model notes](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84).
+
+The application bundles `app/tinyasr.dll` and copies this license notice into the installed `licenses` folder. The DLL's source build revision is currently not pinned in the repository; record and verify its provenance before preparing a public binary release.
 
 ## Wake-word models
 
