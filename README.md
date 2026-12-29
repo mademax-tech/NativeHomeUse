@@ -236,3 +236,7 @@ English is the default interface and response language for a fresh install. The 
 To use a template, copy it into `%APPDATA%\NativeHomeUse` without the `.example` suffix (`settings.json`, `home.json`, or `plans.json`) and customize it. The app can also run without these files and creates them when needed. There is no `keys.json` template: enter the Gemini key in the app or set `GEMINI_API_KEY`; enter the Home Assistant token in the UI. Do not commit secrets.
 
 The root `.gitignore` excludes local settings, keys, virtual environments, caches, logs, and screenshots. Before committing, check `git status` to make sure no tokens, private IP addresses, or personal settings are included.
+
+## Licensing and third-party software
+
+The original Native Home Use source code is licensed under MIT. Third-party dependencies have their own licenses and notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the installed app's licenses folder. This project does not grant rights to third-party services, APIs, or downloaded model files. In particular, openWakeWord's pretrained wake-word models have separate CC BY-NC-SA 4.0 terms, which include a noncommercial condition. Review those terms before using the models in a commercial context. The application uses Qt/PySide6 and pynput under LGPL terms; the corresponding license text is provided in licenses/LGPL-3.0.txt.

@@ -26,5 +26,14 @@ if ($LASTEXITCODE -ne 0) { throw "Installing build dependencies failed." }
     app/main.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed. See the build output above." }
 
+# The app does not use Qt Virtual Keyboard; do not redistribute its GPL-only runtime.
+$unusedVirtualKeyboard = @(
+    ".\dist\NativeHomeUse\_internal\PySide6\Qt6VirtualKeyboard.dll",
+    ".\dist\NativeHomeUse\_internal\PySide6\plugins\platforminputcontexts\qtvirtualkeyboardplugin.dll"
+)
+foreach ($file in $unusedVirtualKeyboard) {
+    if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+}
+
 Write-Host "Build complete: dist\NativeHomeUse\NativeHomeUse.exe"
 Write-Host "To create an installer, open installer\NativeHomeUse.iss in Inno Setup."
