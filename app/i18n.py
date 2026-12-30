@@ -12,6 +12,12 @@ import settings
 ORIG = Qt.UserRole + 1
 TABLE = """
 Чат|Чат|Chat
+ОБНОВЛЕНИЯ|ОНОВЛЕННЯ|UPDATES
+Проверить обновления|Перевірити оновлення|Check for updates
+Проверяю обновления…|Перевіряю оновлення…|Checking for updates…
+У вас актуальная версия|У вас актуальна версія|You're up to date
+Не удалось проверить обновления. Попробуйте позже.|Не вдалося перевірити оновлення. Спробуйте пізніше.|Could not check for updates. Try again later.
+Проверка доступна в установленной версии.|Перевірка доступна в установленій версії.|Update checks are available in the installed app.
 МОДЕЛЬ|МОДЕЛЬ|MODEL
 Режим|Режим|Mode
 Gemini Live (голос в голос)|Gemini Live (голос у голос)|Gemini Live (speech to speech)
@@ -185,6 +191,7 @@ PARTS = """Моделей: |Моделей: |Models:
 Высота чата: до |Висота чату: до |Chat height: up to 
 Строгость фразы: |Суворість фрази: |Wake strictness: 
 Пауза: |Пауза: |Silence: 
+Доступно обновление:|Доступне оновлення:|Update available:
 ПОГОДА · |ПОГОДА · |WEATHER · 
 ТАЙМЕР · |ТАЙМЕР · |TIMER · 
 Скажите «|Скажіть «|Say “"""

@@ -6,7 +6,7 @@ from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QVBoxLayout
 
-import onboarding, settings, theme
+import i18n, onboarding, settings, theme
 from paths import DATA_DIR
 from version import VERSION
 
@@ -120,6 +120,10 @@ class Signals(QObject):
     found = Signal(object)
     progress = Signal(float)
     done = Signal(object)
+
+
+class CheckSignals(QObject):
+    finished = Signal(object, object)
 
 
 class Ring(onboarding.Orb):
@@ -236,7 +240,62 @@ class Window(QDialog):
         super().done(result)
 
 
-_signals = _window = None
+_signals = _window = _check_signals = None
+_checking = False
+
+
+def present(hud, info):
+    global _window
+    if onboarding.active.is_set():
+        return
+    if _window is not None and _window.isVisible():
+        _window.raise_()
+        _window.activateWindow()
+        return
+    _window = Window(info)
+    _window.show()
+    hud.set_capture_visibility(settings.values["capture_allowed"])
+
+
+def check_now(hud, button, status):
+    """Запустить ту же проверку, что и при старте, по запросу из настроек."""
+    global _check_signals, _checking, _window
+    if not (REPO and PUBLIC_KEY and getattr(sys, "frozen", False)
+            and settings.values.get("wizard_done")):
+        i18n.set_text(status, "Проверка доступна в установленной версии.")
+        return
+    if _checking:
+        return
+    _checking = True
+    button.setEnabled(False)
+    i18n.set_text(status, "Проверяю обновления…")
+    _check_signals = CheckSignals()
+
+    def finish(info, error):
+        global _checking
+        _checking = False
+        button.setEnabled(True)
+        if error is not None:
+            print(f"[UPDATE] {error}")
+            i18n.set_text(status, "Не удалось проверить обновления. Попробуйте позже.")
+            return
+        if info is None:
+            i18n.set_text(status, "У вас актуальная версия")
+            return
+        i18n.set_text(status, f"Доступно обновление: {info['version']}")
+        present(hud, info)
+
+    _check_signals.finished.connect(finish)
+
+    def work():
+        try:
+            info = latest()
+        except Exception as error:
+            _check_signals.finished.emit(None, str(error))
+        else:
+            _check_signals.finished.emit(info, None)
+
+    threading.Thread(target=work, daemon=True).start()
 
 
 def start(hud):
@@ -246,12 +305,7 @@ def start(hud):
         return
 
     def show(info):
-        global _window
-        if onboarding.active.is_set():
-            return
-        _window = Window(info)
-        _window.show()
-        hud.set_capture_visibility(settings.values["capture_allowed"])
+        present(hud, info)
 
     _signals = Signals()
     _signals.found.connect(show)

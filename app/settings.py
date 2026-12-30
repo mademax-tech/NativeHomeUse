@@ -139,6 +139,16 @@ class Pane(QWidget):
         start.clicked.connect(lambda _=False: wizard())
         form.addRow(start)
 
+        section("ОБНОВЛЕНИЯ")
+        import updater
+        self.update_status = QLabel()
+        self.update_button = QPushButton("Проверить обновления")
+        self.update_button.setObjectName("chip")
+        self.update_button.clicked.connect(
+            lambda _=False: updater.check_now(window, self.update_button, self.update_status))
+        form.addRow(self.update_button)
+        form.addRow(self.update_status)
+
         section("ОФОРМЛЕНИЕ")
         look = combo(list(theme.THEMES), values["theme"])
         look.currentIndexChanged.connect(lambda _: preview("theme", i18n.original(look)))

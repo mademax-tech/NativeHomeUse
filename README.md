@@ -151,7 +151,7 @@ Settings and encrypted API keys are stored in `%APPDATA%\NativeHomeUse`, so they
 
 ### Automatic updates
 
-Packaged builds check the latest non-draft, non-prerelease GitHub Release in the background after setup has been completed. Source runs and the first launch are skipped. The app verifies a signed `update.json` with an embedded Ed25519 public key before offering a newer version. On **Update**, it downloads the matching installer over HTTPS, checks the signed file size and SHA-256, verifies the digest again before launching, and runs the installer silently. **Later** asks again on the next launch. A failed check or invalid signature does not install anything.
+Packaged builds check the latest non-draft, non-prerelease GitHub Release in the background after setup has been completed. You can also select **Check for updates** in Settings to check on demand. Source runs and the first launch are skipped. The app verifies a signed `update.json` with an embedded Ed25519 public key before offering a newer version. On **Update**, it downloads the matching installer over HTTPS, checks the signed file size and SHA-256, verifies the digest again before launching, and runs the installer silently. **Later** asks again on the next launch. A failed check or invalid signature does not install anything.
 
 Automatic updates stay disabled until `REPO` and `PUBLIC_KEY` are set in `app/updater.py`. Set the repository to `mademax-tech/NativeHomeUse`, then create the signing key once:
 
@@ -161,13 +161,13 @@ python app/sign_release.py keygen
 
 Choose a strong password at the hidden prompt. The encrypted private key is saved as `%USERPROFILE%\nhu-release-key.pem`. Keep it private and make two secure backups; never commit or send it. Copy only the printed `PUBLIC_KEY` value into `app/updater.py`, then build and publish this version. Users of 1.0.7 and earlier must install 1.0.8 manually once because those versions do not contain the updater.
 
-For each later release, set the same version in `app/version.py` and `installer/NativeHomeUse.iss`, build the installer, then sign it. Example for 1.0.9:
+For each later release, set the same version in `app/version.py` and `installer/NativeHomeUse.iss`, build the installer, then sign it. Example for 1.0.10:
 
 ```powershell
-python app/sign_release.py sign .\dist\installer\NativeHomeUse-Setup-1.0.9.exe 1.0.9 "New features" "Bug fixes"
+python app/sign_release.py sign .\dist\installer\NativeHomeUse-Setup-1.0.10.exe 1.0.10 "New features" "Bug fixes"
 ```
 
-The command prompts for the private-key password and writes `update.json` and `update.json.sig` next to the installer. Create a normal GitHub Release tagged `v1.0.9` and attach the installer, both update files, and the matching LGPL source archive. Do not publish the update files as a draft or prerelease. Never upload the private key.
+The command prompts for the private-key password and writes `update.json` and `update.json.sig` next to the installer. Create a normal GitHub Release tagged `v1.0.10` and attach the installer, both update files, and the matching LGPL source archive. Do not publish the update files as a draft or prerelease. Never upload the private key.
 
 ## Runtime architecture
 
