@@ -36,6 +36,7 @@ import system
 import i18n
 import providers
 import textmode
+import onboarding
 from PySide6.QtCore import Qt, QObject, Signal, QTimer, QRect, QRectF, QPointF, QVariantAnimation, QEasingCurve
 from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient, QShortcut, QKeySequence, QIcon
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
@@ -85,7 +86,7 @@ class Mic:
     def __init__(self, raw): self.raw = raw
     def read(self, *a, **k):
         data = self.raw.read(*a, **k)
-        if muted.is_set() or ui.get("text_only"):
+        if muted.is_set() or ui.get("text_only") or onboarding.active.is_set():
             return bytes(len(data))
         set_level(data)
         return data
@@ -123,6 +124,8 @@ class UIDialog(jarvis.Dialog):
     def __init__(self, session, mic, speaker, vad, pool):
         super().__init__(Session(session), Mic(mic), Speaker(speaker), vad, pool)
         stop.clear()
+        if onboarding.active.is_set():
+            stop.set()
         ui["in_dialog"] = True
 
     async def watchdog(self):
@@ -153,21 +156,26 @@ class UIDialog(jarvis.Dialog):
 def wait_for_wakeword(audio, model):
     ui["in_dialog"] = False
     emit("state", "idle")
-    model.reset()
-    mic = jarvis.open_microphone(audio, jarvis.WAKE_CHUNK)
-    try:
-        while not wake.is_set() and inbox.empty():
-            raw = mic.read(jarvis.WAKE_CHUNK, exception_on_overflow=False)
-            if muted.is_set():
-                continue
-            score = model.predict(np.frombuffer(raw, dtype=np.int16))
-            if score.get(jarvis.WAKEWORD_NAME, 0) >= jarvis.WAKEWORD_THRESHOLD:
-                break
-    finally:
-        ui["text_only"] = not inbox.empty() and not wake.is_set()
-        wake.clear()
-        mic.stop_stream()
-        mic.close()
+    while True:
+        while onboarding.active.is_set():          # мастер открыт: микрофон свободен
+            time.sleep(0.1)
+        model.reset()
+        mic = jarvis.open_microphone(audio, jarvis.WAKE_CHUNK)
+        try:
+            while not onboarding.active.is_set() and not wake.is_set() and inbox.empty():
+                raw = mic.read(jarvis.WAKE_CHUNK, exception_on_overflow=False)
+                if muted.is_set():
+                    continue
+                score = model.predict(np.frombuffer(raw, dtype=np.int16))
+                if score.get(jarvis.WAKEWORD_NAME, 0) >= jarvis.WAKEWORD_THRESHOLD:
+                    break
+        finally:
+            mic.stop_stream()
+            mic.close()
+        if not onboarding.active.is_set():
+            break
+    ui["text_only"] = not inbox.empty() and not wake.is_set()
+    wake.clear()
     emit("show", None)
     emit("state", "think")
 
@@ -760,6 +768,17 @@ class HUD(QWidget):
         muted.clear() if muted.is_set() else muted.set()
         i18n.set_text(self.status, "Микрофон выключен" if muted.is_set() else "Микрофон включён")
 
+    def pause(self):
+        """Мастер настройки: прерываем разговор и прячем всё лишнее."""
+        stop.set()
+        wake.clear()
+        while not inbox.empty():
+            inbox.get()
+        self.hide()
+        self.deck.hide()
+        if self.mini:
+            self.mini.hide()
+
     def set_capture_visibility(self, allowed):
         ui["capture_allowed"] = bool(allowed)
         apply_capture_visibility(allowed)
@@ -799,7 +818,7 @@ class HUD(QWidget):
         self.cards[key] = panel
         panel.destroyed.connect(lambda *_, k=key, p=id(panel): self.forget(k, p))
         self.deck.box.addWidget(panel)
-        if not self.isVisible() and not (self.mini and self.mini.isVisible()):
+        if not onboarding.active.is_set() and not self.isVisible() and not (self.mini and self.mini.isVisible()):
             self.mini = self.mini or Mini(self)       # всё было спрятано: показываем кружок
             self.mini.show()
         keys = list(self.cards)
@@ -812,6 +831,8 @@ class HUD(QWidget):
             del self.cards[key]
 
     def on_event(self, kind, data):
+        if onboarding.active.is_set() and kind in ("show", "reveal", "toggle", "home", "pc_toggle"):
+            return
         if kind in ("act", "done"):
             self.deck.setWindowOpacity(0 if kind == "act" else 1)
         if self.mini:
@@ -893,7 +914,7 @@ class HUD(QWidget):
         elif kind == "alert":
             title, text = data
             self.card(title, title).label(text[:400])
-            if title.startswith(("Напоминание", "ТАЙМЕР")):
+            if title.startswith(("Напоминание", "ТАЙМЕР")) and not onboarding.active.is_set():
                 chime()
                 ui["speak"], ui["answer"] = text, ""
                 if not ui.get("in_dialog"):
@@ -1009,7 +1030,8 @@ def hotkey():
     message = wintypes.MSG()
     while user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
         if message.message == 0x0312:
-            emit("toggle" if message.wParam == 1 else "pc_toggle", None)
+            if not onboarding.active.is_set():
+                emit("toggle" if message.wParam == 1 else "pc_toggle", None)
 
 
 def core():
@@ -1038,9 +1060,9 @@ if __name__ == "__main__":
     hud.set_capture_visibility(settings.values.get("capture_allowed", False))
     hud.show()
     bus.event.connect(ghost.on_event)
-    if providers.missing():          # первый запуск: не требуем ключ, а открываем настройки
+    if providers.missing() or not settings.values.get("wizard_done"):  # первый запуск: не требуем ключ, а открываем настройки
         hud.toggle_settings()
-        hud.on_event("card", ("НАСТРОЙКА", providers.missing()))
+        onboarding.show(jarvis, hud)
     threading.Thread(target=hotkey, daemon=True).start()
     threading.Thread(target=core, daemon=True).start()
     sys.exit(app.exec())

@@ -140,6 +140,44 @@ ID голоса с fish.audio|ID голосу з fish.audio|Voice ID from fish.a
 СБОЙ СВЯЗИ|ЗБІЙ ЗВ'ЯЗКУ|CONNECTION ERROR
 """
 WORDS = {line.split("|")[0]: line.split("|")[1:] for line in TABLE.strip().splitlines()}
+# сообщения: русский|украинский|английский
+for row in """Проверяю…|Перевіряю…|Checking…
+Говорите…|Говоріть…|Speak now…
+Воспроизвожу запись…|Відтворюю запис…|Playing it back…
+✕ Микрофон молчит. Выберите другой или проверьте доступ в параметрах Windows.|✕ Мікрофон мовчить. Виберіть інший або перевірте доступ у Windows.|✕ The microphone is silent. Pick another or check access in Windows settings.
+✓ Микрофон работает.|✓ Мікрофон працює.|✓ Microphone works.
+Слышно тихо: увеличьте уровень микрофона.|Чути тихо: збільште рівень мікрофона.|Too quiet: raise the microphone level.
+Должны были прозвучать три ноты. Если тихо, выберите другое устройство.|Мали прозвучати три ноти. Якщо тихо, виберіть інший пристрій.|You should have heard three notes. If not, pick another device.
+Укажите адрес API.|Вкажіть адресу API.|Enter the API address.
+Введите ключ API.|Введіть ключ API.|Enter the API key.
+✓ Подключено за {ms} мс, моделей: {n}.|✓ Підключено за {ms} мс, моделей: {n}.|✓ Connected in {ms} ms, models: {n}.
+не настроен|не налаштовано|not set up
+Выберите голос в списке.|Виберіть голос у списку.|Select a voice in the list.
+Для прослушивания голосов Gemini нужен ключ Gemini.|Для прослуховування потрібен ключ Gemini.|A Gemini key is needed to preview voices.
+Для прослушивания нужен ключ Fish Audio.|Для прослуховування потрібен ключ Fish Audio.|A Fish Audio key is needed to preview.
+Загружаю каталог…|Завантажую каталог…|Loading catalog…
+Готовлю образец…|Готую зразок…|Preparing a sample…
+Голосов: {n}|Голосів: {n}|Voices: {n}
+✓ Выбран голос: {name}|✓ Вибрано голос: {name}|✓ Voice selected: {name}
+Кончилась квота Gemini. Подождите или проверьте лимиты на ai.dev/rate-limit.|Квота Gemini скінчилась. Зачекайте або перевірте ai.dev/rate-limit.|Gemini quota is used up. Wait or check ai.dev/rate-limit.
+Ключ Gemini не принят. Вставьте новый в настройках.|Ключ Gemini не прийнято. Вставте новий.|Gemini key rejected. Paste a new one.
+Нет интернета. Проверьте подключение.|Немає інтернету.|No internet connection.
+Сервер не отвечает. Попробуйте ещё раз.|Сервер не відповідає.|The server is not responding. Try again.
+Превышен лимит запросов. Подождите минуту и повторите.|Перевищено ліміт запитів.|Rate limit reached. Wait a minute.
+У ключа нет доступа. Проверьте права или создайте новый ключ.|Ключ не має доступу.|This key has no access. Create a new one.
+Микрофон не найден. Выберите другой в настройках.|Мікрофон не знайдено.|Microphone not found. Pick another.
+Что-то пошло не так|Щось пішло не так|Something went wrong
+Ключ не принят.|Ключ не прийнято.|Key rejected.
+Нет доступа с этим ключом.|Немає доступу з цим ключем.|No access with this key.
+Не найдена модель или адрес API.|Не знайдено модель або адресу API.|Model or API address not found.
+Кончилась квота или слишком частые запросы.|Квота скінчилась або забагато запитів.|Quota used up or too many requests.
+Провайдер вернул ошибку.|Провайдер повернув помилку.|The provider returned an error.
+Добавьте ключ Gemini в настройках или выберите текстовую модель.|Додайте ключ Gemini або виберіть текстову модель.|Add a Gemini key or choose a text model.
+Укажите адрес API в настройках.|Вкажіть адресу API.|Set the API address in settings.
+Выберите модель в настройках.|Виберіть модель.|Choose a model in settings.
+Ключ Gemini|Ключ Gemini|Gemini key""".splitlines():
+    ru, uk, en = row.split("|")
+    WORDS[ru] = [uk, en]
 # надписи с изменяющейся частью переводим по началу
 PARTS = """Моделей: |Моделей: |Models: 
 Шагов: |Кроків: |Steps: 

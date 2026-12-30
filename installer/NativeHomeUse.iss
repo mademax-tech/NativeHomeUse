@@ -1,5 +1,5 @@
 #define AppName "Native Home Use"
-#define AppVersion "1.0.6"
+#define AppVersion "1.0.7"
 #define AppPublisher "Native Home Use"
 #define AppExeName "NativeHomeUse.exe"
 
@@ -13,7 +13,7 @@ DefaultGroupName={#AppName}
 UninstallDisplayIcon={app}\{#AppExeName}
 OutputDir=..\dist\installer
 OutputBaseFilename=NativeHomeUse-Setup-{#AppVersion}
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 WizardStyle=modern
 Compression=lzma2

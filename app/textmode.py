@@ -51,6 +51,10 @@ class Voice:
             if wanted in token.GetAttribute("Language").split(";"):
                 self.sapi.Voice = token
                 break
+        chosen = settings.values.get("win_voice")      # выбран в каталоге голосов
+        for token in self.sapi.GetVoices():
+            if token.Id == chosen:
+                self.sapi.Voice = token
         speaker = settings.values.get("speaker", "")
         for output in self.sapi.GetAudioOutputs():     # pyaudio обрезает длинные имена
             if output.GetDescription().startswith(speaker):

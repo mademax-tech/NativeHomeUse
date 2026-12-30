@@ -3,6 +3,7 @@ import json, urllib.error, urllib.request
 
 import keys
 import settings
+from i18n import tr
 
 # id: (название, адрес API, нужен ли ключ)
 PROVIDERS = {
@@ -34,30 +35,38 @@ def current():
 def missing():
     """Чего не хватает для работы; пустая строка, если всё настроено."""
     if settings.values.get("engine", "live") == "live":
-        return "" if keys.get("gemini") else "Добавьте ключ Gemini в настройках или выберите текстовую модель."
+        return "" if keys.get("gemini") else tr("Добавьте ключ Gemini в настройках или выберите текстовую модель.")
     name, url, key, model = current()
     if not url:
-        return "Укажите адрес API в настройках."
+        return tr("Укажите адрес API в настройках.")
     if PROVIDERS[name][2] and not key:
         return f"Добавьте ключ {PROVIDERS[name][0]} в настройках."
     if not model:
-        return "Выберите модель в настройках."
+        return tr("Выберите модель в настройках.")
     return ""
 
 
-def request(url, key, body=None, timeout=90):
+def request(url, key, body=None, timeout=90, extra=None):
     headers = {"Content-Type": "application/json", "User-Agent": "NativeHomeUse"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
+    headers.update(extra or {})
     data = None if body is None else json.dumps(body).encode()
     try:
         with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=timeout) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", "replace")[:300]
+        detail = error.read().decode("utf-8", "replace")
+        try:                                   # показываем текст ошибки, а не весь JSON
+            body_json = json.loads(detail)
+            body_json = body_json[0] if isinstance(body_json, list) else body_json
+            detail = str(body_json["error"]["message"])
+        except (ValueError, KeyError, IndexError, TypeError):
+            pass
+        detail = detail[:200]
         hint = {401: "Ключ не принят.", 403: "Нет доступа с этим ключом.",
                 404: "Не найдена модель или адрес API.", 429: "Кончилась квота или слишком частые запросы."}
-        problem = Problem(f"{hint.get(error.code, 'Провайдер вернул ошибку.')} ({error.code}) {detail}")
+        problem = Problem(f"{tr(hint.get(error.code, 'Провайдер вернул ошибку.'))} ({error.code}) {detail}")
         problem.status = error.code
         raise problem from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as error:

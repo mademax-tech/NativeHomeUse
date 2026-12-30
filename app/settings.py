@@ -22,7 +22,7 @@ def load(jarvis):
     values.update(voice=jarvis.VOICE_NAME, model=jarvis.MODEL_NAME, wake=jarvis.WAKEWORD_NAME,
                   threshold=jarvis.WAKEWORD_THRESHOLD, silence=jarvis.SILENCE_TIMEOUT,
                   search=jarvis.USE_GOOGLE_SEARCH, barge=jarvis.ALLOW_BARGE_IN,
-                  name="", city="Киев", extra="", position=POSITIONS[0], chat=True,
+                  name="", city="Kyiv", extra="", position=POSITIONS[0], chat=True,
                   theme="Тёмная", accent="Небо", opacity=96, chat_height=340, animations=True,
                   capture_allowed=False, lang="English", errors=True,
                   mic="По умолчанию", speaker="По умолчанию", autostart=False,
@@ -130,6 +130,15 @@ class Pane(QWidget):
             except OSError:
                 pass
 
+        def wizard():
+            import onboarding
+            onboarding.show(jarvis, window)
+
+        start = QPushButton("Мастер настройки")
+        start.setObjectName("chip")
+        start.clicked.connect(lambda _=False: wizard())
+        form.addRow(start)
+
         section("ОФОРМЛЕНИЕ")
         look = combo(list(theme.THEMES), values["theme"])
         look.currentIndexChanged.connect(lambda _: preview("theme", i18n.original(look)))
@@ -191,7 +200,7 @@ class Pane(QWidget):
         self.text_model = combo([], "", True)
         self.refresh_button = QPushButton("Обновить список моделей")
         self.refresh_button.setObjectName("chip")
-        self.refresh_button.clicked.connect(self.load_models)
+        self.refresh_button.clicked.connect(lambda _=False: self.load_models(True))
         self.models_ready.connect(self.show_models)
         self.stt_lang = keyed(STT_LANGS, values["stt_lang"])
         import fish
@@ -253,7 +262,9 @@ class Pane(QWidget):
         self.note.setWordWrap(True)
         form.addRow(self.note)
         self.form = form
-        self.engine.currentIndexChanged.connect(lambda _: self.show_rows())
+        self.engine.currentIndexChanged.connect(lambda _: (self.show_rows(), self.load_models()))
+        self.key.editingFinished.connect(self.load_models)
+        self.url.editingFinished.connect(self.load_models)
         self.provider.currentIndexChanged.connect(lambda _: self.pick_provider())
         self.tts.currentIndexChanged.connect(lambda _: self.show_rows())
         self.pick_provider()
@@ -265,6 +276,7 @@ class Pane(QWidget):
         self.text_model.setCurrentText(values["text_models"].get(name, ""))
         self.key.clear()
         self.show_rows()
+        self.load_models()
 
     def show_rows(self):
         text = self.engine.currentData() == "text"
@@ -276,10 +288,19 @@ class Pane(QWidget):
         for widget in (self.voice, self.model, self.search, self.barge):
             self.form.setRowVisible(widget, not text)
 
-    def load_models(self):
+    def load_models(self, popup=False):
+        if self.engine.currentData() != "text":
+            return
+        self.popup = popup
         name = self.provider.currentData()
         url = self.url.text().strip()
         key = self.key.text().strip() or keys.get(name)
+        need = self.providers.PROVIDERS[name][2] and name != "openrouter" and not key
+        hint = "Введите ключ API." if need else ""
+        self.text_model.lineEdit().setPlaceholderText(i18n.tr(hint))
+        if need or not url:
+            i18n.set_text(self.note, hint)
+            return
         i18n.set_text(self.note, "Загружаю список моделей…")
 
         def work():
@@ -297,8 +318,11 @@ class Pane(QWidget):
             self.text_model.clear()
             self.text_model.addItems(models)
             self.text_model.setCurrentText(current)
-            self.text_model.showPopup()
+            if self.popup:
+                self.text_model.showPopup()
         i18n.set_text(self.note, error or f"Моделей: {len(models)}")
+        if error:                       # ошибку видно прямо в поле
+            self.text_model.lineEdit().setPlaceholderText(error[:80])
 
     def set_capture(self, allowed, preview):
         self.window_.set_capture_visibility(allowed)

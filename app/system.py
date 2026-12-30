@@ -2,8 +2,15 @@
 import pyaudio
 import providers
 import settings
+import i18n
 
-ERRORS = [("quota", "Кончилась квота Gemini. Подождите или проверьте лимиты на ai.dev/rate-limit."),
+ERRORS = [("resource_exhausted", "Превышен лимит запросов. Подождите минуту и повторите."),
+          ("permission_denied", "У ключа нет доступа. Проверьте права или создайте новый ключ."),
+          ("certificate", "Не удалось проверить сертификат. Проверьте дату на компьютере, VPN и антивирус."),
+          ("refused", "Сервер не принимает соединения. Если модель локальная, запустите её."),
+          ("unavailable", "Сервис временно недоступен. Повторите позже."),
+          ("invalid sample rate", "Устройство не поддерживает нужную частоту. Выберите другое."),
+          ("quota", "Кончилась квота Gemini. Подождите или проверьте лимиты на ai.dev/rate-limit."),
           ("api key", "Ключ Gemini не принят. Вставьте новый в настройках."),
           ("getaddrinfo", "Нет интернета. Проверьте подключение."),
           ("timed out", "Сервер не отвечает. Попробуйте ещё раз."),
@@ -17,7 +24,8 @@ def explain(error):
     if isinstance(error, providers.Problem):
         return str(error)[:400]
     low = str(error).lower()
-    return next((text for key, text in ERRORS if key in low), f"Что-то пошло не так: {error}"[:300])
+    found = next((text for key, text in ERRORS if key in low), None)
+    return i18n.tr(found) if found else f"{i18n.tr('Что-то пошло не так')}: {error}"[:300]
 
 
 def devices(output):

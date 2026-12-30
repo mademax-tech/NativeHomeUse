@@ -41,7 +41,7 @@ The application uses Qt through PySide6 and ships Qt runtime libraries as separa
 
 ## Build tools
 
-PyInstaller 6.22.3 is distributed under GPL-2.0-or-later with an exception for generated application bundles; see the [PyInstaller license](https://github.com/pyinstaller/pyinstaller/blob/develop/doc/license.rst). Inno Setup 7.1.1 produced the 1.0.6 installer. Its publisher requests that commercial users purchase a license; deploying an already-built installer is not counted as use of the compiler. Check the publisher's current [license and purchase information](https://jrsoftware.org/inno-setup/purchase) for your distribution context.
+PyInstaller 6.22.3 is distributed under GPL-2.0-or-later with an exception for generated application bundles; see the [PyInstaller license](https://github.com/pyinstaller/pyinstaller/blob/develop/doc/license.rst). Inno Setup 7.1.1 produced the 1.0.7 installer. Its publisher requests that commercial users purchase a license; deploying an already-built installer is not counted as use of the compiler. Check the publisher's current [license and purchase information](https://jrsoftware.org/inno-setup/purchase) for your distribution context.
 
 ## Project assets
 
