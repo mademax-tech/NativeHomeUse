@@ -91,6 +91,7 @@ The HUD is excluded from Windows screen capture by default. In Settings, toggle 
 - Windows 10/11; the code uses Win32, `winsound`, PyAudio, and Windows audio APIs.
 - Python 3.11 or newer is recommended (the project workspace has used Python 3.13).
 - UI: PySide6 and Qt SVG.
+- Updates: Ed25519 release signatures and SHA-256 installer verification with `cryptography`.
 - Voice model: Google Gen AI Python SDK (`google-genai`), Gemini API, and the configured Gemini Live model.
 - Audio and wake word: `pyaudio`, `openwakeword`, `onnxruntime`, and `numpy`.
 - Text-mode speech recognition: the TinyASR native DLL (Apache-2.0) with a downloaded multilingual model and Silero VAD model; audio is processed locally.
@@ -148,6 +149,26 @@ The PyInstaller command creates the portable app folder at `dist/NativeHomeUse/`
 
 Settings and encrypted API keys are stored in `%APPDATA%\NativeHomeUse`, so they remain writable after installation and survive app updates. Existing config files next to the source modules are copied to this folder on first launch.
 
+### Automatic updates
+
+Packaged builds check the latest non-draft, non-prerelease GitHub Release in the background after setup has been completed. Source runs and the first launch are skipped. The app verifies a signed `update.json` with an embedded Ed25519 public key before offering a newer version. On **Update**, it downloads the matching installer over HTTPS, checks the signed file size and SHA-256, verifies the digest again before launching, and runs the installer silently. **Later** asks again on the next launch. A failed check or invalid signature does not install anything.
+
+Automatic updates stay disabled until `REPO` and `PUBLIC_KEY` are set in `app/updater.py`. Set the repository to `mademax-tech/NativeHomeUse`, then create the signing key once:
+
+```powershell
+python app/sign_release.py keygen
+```
+
+Choose a strong password at the hidden prompt. The encrypted private key is saved as `%USERPROFILE%\nhu-release-key.pem`. Keep it private and make two secure backups; never commit or send it. Copy only the printed `PUBLIC_KEY` value into `app/updater.py`, then build and publish this version. Users of 1.0.7 and earlier must install 1.0.8 manually once because those versions do not contain the updater.
+
+For each later release, set the same version in `app/version.py` and `installer/NativeHomeUse.iss`, build the installer, then sign it. Example for 1.0.9:
+
+```powershell
+python app/sign_release.py sign .\dist\installer\NativeHomeUse-Setup-1.0.9.exe 1.0.9 "New features" "Bug fixes"
+```
+
+The command prompts for the private-key password and writes `update.json` and `update.json.sig` next to the installer. Create a normal GitHub Release tagged `v1.0.9` and attach the installer, both update files, and the matching LGPL source archive. Do not publish the update files as a draft or prerelease. Never upload the private key.
+
 ## Runtime architecture
 
 `app/main.py` creates the Qt application and HUD, loads settings, registers tools, opens the setup wizard when needed, and starts the assistant loop and global-hotkey listener in background threads. Gemini Live mode connects through `google-genai`. Text mode captures audio with PyAudio, transcribes it locally through the TinyASR C API, and sends recognized turns to the selected OpenAI-compatible provider using `urllib`; the provider can return tool calls handled by the same application tools. Text-mode speech can use Windows SAPI or streamed Fish Audio output. Tool calls run through an executor, and UI updates travel over a Qt signal bus. `app/safety.py` adds confirmation checks for selected destructive actions and a tool wait limit. `app/system.py` applies the selected audio devices and language.
@@ -190,6 +211,9 @@ NativeHomeUse/
 | `app/home.py` | Home Assistant API, device catalog, command execution, and device dashboard. |
 | `app/plans.py` | Scenes, schedules, Home tab editors, and assistant tools. |
 | `app/onboarding.py` | Setup wizard, audio test, API check, and voice catalog. |
+| `app/updater.py` | Signed GitHub release checks, verified installer downloads, and update prompt. |
+| `app/sign_release.py` | Local release-key creation and installer manifest signing. |
+| `app/version.py` | Current app version used by the update check. |
 | `app/settings.py` | Settings loading, saving, and UI, including engine/provider, ASR, and TTS options. |
 | `app/providers.py` | OpenAI-compatible API requests, provider configuration, model listing, and tool schemas. |
 | `app/textmode.py` | Text-model conversation loop, local speech capture, tool calls, and speech output. |

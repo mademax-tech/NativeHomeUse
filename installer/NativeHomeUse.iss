@@ -1,5 +1,5 @@
 #define AppName "Native Home Use"
-#define AppVersion "1.0.7"
+#define AppVersion "1.0.8"
 #define AppPublisher "Native Home Use"
 #define AppExeName "NativeHomeUse.exe"
 
@@ -37,4 +37,4 @@ Name: "{group}\Native Home Use"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\Native Home Use"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Launch Native Home Use"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "Launch Native Home Use"; Flags: nowait postinstall

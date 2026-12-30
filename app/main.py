@@ -37,6 +37,7 @@ import i18n
 import providers
 import textmode
 import onboarding
+import updater
 from PySide6.QtCore import Qt, QObject, Signal, QTimer, QRect, QRectF, QPointF, QVariantAnimation, QEasingCurve
 from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient, QShortcut, QKeySequence, QIcon
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1065,4 +1066,5 @@ if __name__ == "__main__":
         onboarding.show(jarvis, hud)
     threading.Thread(target=hotkey, daemon=True).start()
     threading.Thread(target=core, daemon=True).start()
+    updater.start(hud)
     sys.exit(app.exec())

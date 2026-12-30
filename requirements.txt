@@ -1,5 +1,6 @@
 # Core runtime dependencies
 PySide6
+cryptography>=41
 google-genai
 openwakeword
 onnxruntime

@@ -7,6 +7,7 @@ Native Home Use's original application code is licensed under the MIT License in
 | Component | Version / pinned source | License / notice |
 | --- | --- | --- |
 | PySide6 and Shiboken6 | 6.12.1 | LGPL-3.0-only is the selected open-source license for the Qt runtime in this application. The full text is in `licenses/LGPL-3.0.txt`. Qt also offers these packages under GPL and commercial terms. |
+| cryptography | 51.0.1 in the Windows build | Apache-2.0 OR BSD-3-Clause. Used to verify and create Ed25519 update signatures; its license files are shipped in the application bundle. |
 | pynput | 1.8.2 | LGPLv3. The full text is in `licenses/LGPL-3.0.txt`. |
 | openWakeWord Python package | 0.6.0 | Apache License 2.0. The package's `LICENSE` is included in the application bundle. |
 | Google Gen AI SDK | 3.12.0 | Apache License 2.0. |
@@ -41,7 +42,7 @@ The application uses Qt through PySide6 and ships Qt runtime libraries as separa
 
 ## Build tools
 
-PyInstaller 6.22.3 is distributed under GPL-2.0-or-later with an exception for generated application bundles; see the [PyInstaller license](https://github.com/pyinstaller/pyinstaller/blob/develop/doc/license.rst). Inno Setup 7.1.1 produced the 1.0.7 installer. Its publisher requests that commercial users purchase a license; deploying an already-built installer is not counted as use of the compiler. Check the publisher's current [license and purchase information](https://jrsoftware.org/inno-setup/purchase) for your distribution context.
+PyInstaller 6.22.3 is distributed under GPL-2.0-or-later with an exception for generated application bundles; see the [PyInstaller license](https://github.com/pyinstaller/pyinstaller/blob/develop/doc/license.rst). Inno Setup 7.1.1 produced the 1.0.8 installer. Its publisher requests that commercial users purchase a license; deploying an already-built installer is not counted as use of the compiler. Check the publisher's current [license and purchase information](https://jrsoftware.org/inno-setup/purchase) for your distribution context.
 
 ## Project assets
 
